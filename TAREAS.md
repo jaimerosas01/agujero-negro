@@ -18,7 +18,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | F05 | Claude Code | hecha | F02 | `fisica/05-integracion.md` | RK4, paso, parada y error: especificación completa de T01 |
 | T01 | OpenCode | hecha | F05 | `referencia/integrador.py`, `referencia/graficos.py` | Firmas de `CONVENCIONES.md`; abanico de rayos con b de 2 a 10 |
 | T02 | OpenCode | hecha | T01 | `referencia/generar_referencia.py`, `pruebas/referencia.json` | Esquema de `CONVENCIONES.md`; regenerarlo da el mismo fichero |
-| T03 | Claude Code | pendiente | T01, F03 | `referencia/test_integrador.py` | b_c = 3√3; r mínimo → 3 cuando b → b_c; 4/b con error < 1 % en b = 1000; segundo orden con error < 0,5 % en b = 100 |
+| T03 | Claude Code | hecha | T01, F03 | `referencia/test_integrador.py` | b_c = 3√3; r mínimo → 3 cuando b → b_c; 4/b con error < 1 % en b = 1000; segundo orden con error < 0,5 % en b = 100 |
 | T04 | Copilot | pendiente | T02, T03 | `web/index.html`, `web/css/`, `web/js/fisica.js`, `web/js/fisica.test.js`, `web/js/vista2d.js` | Tests en verde contra `referencia.json`; deslizador de b que muestra el rayo curvarse, orbitar o caer |
 | T12 | Copilot | pendiente | T04 | `.github/workflows/` | Tests en cada push y `web/` publicada en Pages |
 
@@ -59,6 +59,15 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 - Valores de b: 0.01, 0.5, 1, 2, 3, 4, 5, 5.19, 5.2, 5.3, 5.5, 6, 7, 8, 10, 15, 20, 50, 100, 300, 1000.
 - **Aceptación:** dos ejecuciones seguidas dan el mismo fichero.
 
+### T04 — `fisica.js` y vista 2D (Copilot)
+- `web/js/fisica.js`: módulo ES con `derivadas`, `pasoRK4`, `trazarRayo` y `desviacion`, con las firmas y claves de `CONVENCIONES.md`. Es una traducción de `referencia/integrador.py`: mismas operaciones, mismo orden de comprobaciones y mismos errores. `null` donde Python da `None`. `iniciarRayo` y `direccionCielo` no entran aquí: las añade Claude Code en T06.
+- `web/js/fisica.test.js`: con `node:test`, lee `pruebas/referencia.json` y comprueba los 21 rayos: `cae` idéntico, `desviacion` y `rMin` con tolerancia 1e-9. También que b ≤ 0 lanza un error.
+- `web/index.html`, `web/css/estilo.css` y `web/js/vista2d.js`: un *canvas* 2D con el horizonte (r = 2, relleno negro), la esfera de fotones (r = 3, discontinua) y el rayo, que llega en paralelo desde la derecha. x = cos φ / u, y = sin φ / u, saltando los puntos con u = 0. Rango visible de ±15, con la misma escala en los dos ejes.
+- Deslizador de b de 0,5 a 12 con paso 0,01, más un botón que lo pone en b = 5,197, donde el rayo da vueltas. Para dibujar basta `hMax = 0.01`.
+- Debajo, el resultado en texto: cae o escapa, desviación en grados y r mínimo, con coma decimal.
+- Rutas relativas, para que funcione en Pages dentro de una subcarpeta. El deslizador se maneja con teclado y tiene etiqueta; la página se adapta al móvil.
+- **Aceptación:** `node --test "web/js/*.test.js"` en verde; con b = 5 el rayo cae y con b = 10 se desvía 33,8° con r mínimo 8,79.
+
 ### T05 — Base de WebGL2 y cámara (Copilot)
 - `simulador.html` y `simulador.js`: *canvas* a pantalla completa, un triángulo o *quad* que la cubre, carga de shaders con `fetch`, errores de compilación visibles en la página, ajuste a la densidad de píxeles con máximo 2, y redibujado solo cuando algo cambia.
 - `camara.js`: funciones puras `baseCamara(inclinacion, acimut)` y `direccionPixel(px, py, ancho, alto, fov, base)` con las fórmulas de `CONVENCIONES.md`, y los controles: arrastrar gira, rueda o pellizco cambia `r`. Límites: r entre 3 y 100, inclinación entre 0 y π. Inicio: r = 20, inclinación 80°, acimut 0, fov 60°.
@@ -72,3 +81,4 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 - **F04 (Claude Code):** escrita y validada contra una integración 3D independiente. T06 ya solo espera a T05. En T06 hay que alejar la vista inicial: con r = 20 y fov 60° el anillo toca el borde.
 - **T01, T02 (OpenCode):** implementados `integrador.py` (RK4 y parada de `fisica/05` al pie de la letra), `graficos.py` (genera `referencia/rayos.png`) y `generar_referencia.py` (escribe `pruebas/referencia.json`). Comprobados los valores de aceptación de T01 y que dos ejecuciones de T02 dan el mismo fichero byte a byte. No se añadieron tests (son T03) ni se tocó ninguna fórmula; sin dudas.
 - **Revisión de T01 y T02 (Claude Code):** aprobadas. Los 21 rayos de `referencia.json` coinciden con la solución exacta (error relativo máximo de la desviación, 7,9·10⁻⁸).
+- **T03 (Claude Code):** 11 tests en `referencia/test_integrador.py`. Comparan con b_c, r mínimo exacto, Δφ por cuadratura, la conservación de 1/b², el paso adaptativo y el contenido de `referencia.json`. Comprobado que fallan si se altera el integrador a propósito. Añadida la especificación de T04.
