@@ -3,12 +3,15 @@ const valores = document.getElementById("valores");
 const cajaError = document.getElementById("error");
 const casillaCielo = document.getElementById("ver-cielo");
 const casillaRejilla = document.getElementById("ver-rejilla");
+const casillaDisco = document.getElementById("ver-disco");
 
 const PASOS_MAX = 400;
-const EXPOSICION = 1;
+const EXPOSICION = 0.8;
+const disco = { rInt: 6, rExt: 20, temperatura: 6500 };
+const efectos = { doppler: true, corrimientoGrav: true };
 
 const camara = {
-  r: 30,
+  r: 40,
   inclinacion: 80 * Math.PI / 180,
   acimut: 0,
   fov: 60 * Math.PI / 180
@@ -55,6 +58,12 @@ function dibujar() {
   gl.uniform1i(uniformes.verCielo, casillaCielo.checked ? 1 : 0);
   gl.uniform1i(uniformes.verRejilla, casillaRejilla.checked ? 1 : 0);
   gl.uniform1f(uniformes.exposicion, EXPOSICION);
+  gl.uniform1i(uniformes.verDisco, casillaDisco.checked ? 1 : 0);
+  gl.uniform1f(uniformes.discoRInt, disco.rInt);
+  gl.uniform1f(uniformes.discoRExt, disco.rExt);
+  gl.uniform1f(uniformes.temperatura, disco.temperatura);
+  gl.uniform1i(uniformes.doppler, efectos.doppler ? 1 : 0);
+  gl.uniform1i(uniformes.corrimientoGrav, efectos.corrimientoGrav ? 1 : 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
@@ -122,9 +131,9 @@ function alMoverPuntero(evento) {
     return;
   }
 
-  camara.acimut = (camara.acimut + (evento.clientX - anterior.x) * 0.005) % (2 * Math.PI);
+  camara.acimut = (camara.acimut - (evento.clientX - anterior.x) * 0.005) % (2 * Math.PI);
   camara.inclinacion = limitar(
-    camara.inclinacion + (evento.clientY - anterior.y) * 0.005,
+    camara.inclinacion - (evento.clientY - anterior.y) * 0.005,
     0,
     Math.PI
   );
@@ -158,11 +167,14 @@ async function iniciar() {
     throw new Error("Este navegador no ofrece WebGL2.");
   }
 
-  const [fuenteRayo, fuenteCielo] = await Promise.all([
+  const [fuenteRayo, fuenteCielo, fuenteColor] = await Promise.all([
     cargarTexto("./shaders/rayo.frag"),
-    cargarTexto("./shaders/cielo.glsl")
+    cargarTexto("./shaders/cielo.glsl"),
+    cargarTexto("./shaders/color.glsl")
   ]);
-  const fuenteFragmento = fuenteRayo.replace("//@incluir cielo.glsl", () => fuenteCielo);
+  const fuenteFragmento = fuenteRayo
+    .replace("//@incluir cielo.glsl", () => fuenteCielo)
+    .replace("//@incluir color.glsl", () => fuenteColor);
   const fuenteVertice = `#version 300 es
 void main() {
   vec2 posicion = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
@@ -192,7 +204,13 @@ void main() {
     pasosMax: gl.getUniformLocation(programa, "u_pasos_max"),
     verCielo: gl.getUniformLocation(programa, "u_ver_cielo"),
     verRejilla: gl.getUniformLocation(programa, "u_ver_rejilla"),
-    exposicion: gl.getUniformLocation(programa, "u_exposicion")
+    exposicion: gl.getUniformLocation(programa, "u_exposicion"),
+    verDisco: gl.getUniformLocation(programa, "u_ver_disco"),
+    discoRInt: gl.getUniformLocation(programa, "u_disco_r_int"),
+    discoRExt: gl.getUniformLocation(programa, "u_disco_r_ext"),
+    temperatura: gl.getUniformLocation(programa, "u_temperatura"),
+    doppler: gl.getUniformLocation(programa, "u_doppler"),
+    corrimientoGrav: gl.getUniformLocation(programa, "u_corrimiento_grav")
   };
 
   lienzo.addEventListener("pointerdown", alIniciarPuntero);
@@ -203,6 +221,7 @@ void main() {
   window.addEventListener("resize", ajustarResolucion, { passive: true });
   casillaCielo.addEventListener("change", programarDibujo);
   casillaRejilla.addEventListener("change", programarDibujo);
+  casillaDisco.addEventListener("change", programarDibujo);
 
   actualizarValores();
   ajustarResolucion();
