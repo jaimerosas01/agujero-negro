@@ -37,6 +37,11 @@
       cursor: grabbing;
     }
 
+    canvas:focus {
+      outline: 3px solid #3b82f6;
+      outline-offset: -3px;
+    }
+
     #panel {
       position: fixed;
       top: 1rem;
@@ -45,10 +50,33 @@
       max-height: calc(100vh - 2rem);
       overflow: auto;
       padding: 0.8rem 1rem;
-      border: 1px solid #ffffff24;
+      border: 1px solid #ffffff59;
       border-radius: 0.6rem;
-      background: #080b12d9;
+      background: #080b12;
       line-height: 1.45;
+    }
+
+    #panel button {
+      padding: 0.4rem 0.6rem;
+      border: 1px solid #ffffff80;
+      border-radius: 0.35rem;
+      background: #182033;
+      color: #eef2ff;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    #panel button:hover {
+      background: #24314b;
+    }
+
+    #panel input[type="checkbox"] {
+      accent-color: #a9c7ff;
+    }
+
+    #panel :is(button, input, summary):focus-visible {
+      outline: 2px solid #a9c7ff;
+      outline-offset: 2px;
     }
 
     #panel summary {
@@ -142,10 +170,10 @@
   </style>
 </head>
 <body>
-  <canvas id="lienzo" aria-label="Agujero negro visto desde la cámara"></canvas>
+  <canvas id="lienzo" tabindex="0" aria-label="Agujero negro visto desde la cámara" aria-describedby="ayuda"></canvas>
   <details id="panel">
     <summary><span class="titulo" role="heading" aria-level="1">Agujero negro de Schwarzschild</span></summary>
-    <p id="ayuda">Arrastra para girar; usa la rueda o pellizca para cambiar la distancia.</p>
+    <p id="ayuda">Arrastra para girar; usa la rueda o pellizca para cambiar la distancia. Con el lienzo enfocado, las flechas giran 2° y + / - cambian la distancia.</p>
     <p id="valores" aria-live="polite"></p>
     <div id="opciones">
       <label><input id="ver-disco" type="checkbox" checked> Disco</label>
