@@ -64,7 +64,7 @@ Los números del ejemplo están redondeados; el fichero real lleva la precisión
 | `trazar_rayo(u0, du0, h_max=0.002)` | `trazarRayo(u0, du0, hMax = 0.002)` | `cae`, `phi_final` / `phiFinal`, `r_min` / `rMin` y `puntos` (lista de `[phi, u]`) |
 | `desviacion(b)` | `desviacion(b)` | `cae`, `desviacion`, `r_min` / `rMin` |
 
-En GLSL se usan los nombres de JS. Las firmas del disco se añaden con `fisica/06`.
+En GLSL se usan los nombres de JS.
 
 Cámara (`fisica/04`), solo en JS y GLSL:
 
@@ -74,6 +74,14 @@ Cámara (`fisica/04`), solo en JS y GLSL:
 | `direccionPixel(px, py, ancho, alto, fov, base)` | `web/js/camara.js` | `n` |
 | `iniciarRayo(r, n, radial)` | `web/js/fisica.js` | `u0`, `du0`, `e2`, `cosA`, `sinA` |
 | `direccionCielo(phiFinal, radial, e2)` | `web/js/fisica.js` | `d` |
+
+Disco (`fisica/06` y `fisica/07`), solo en GLSL:
+
+| Función | Fichero | Devuelve |
+|---|---|---|
+| `float flujoDisco(float r)` | `web/shaders/rayo.frag` | F(r)/F_max |
+| `float factorG(float r, float giro)` | `web/shaders/rayo.frag` | g, según los interruptores |
+| `vec3 colorTemperatura(float kelvin)` | `web/shaders/color.glsl` | RGB lineal con luminancia 1 |
 
 ## *Uniforms*
 | Nombre | Tipo | Significado |
@@ -89,4 +97,5 @@ Cámara (`fisica/04`), solo en JS y GLSL:
 | `u_ver_disco` | `bool` | disco (fase 3) |
 | `u_disco_r_int`, `u_disco_r_ext` | `float` | bordes del disco; por defecto, 6 y 20 |
 | `u_doppler`, `u_corrimiento_grav` | `bool` | efectos por separado (fase 3) |
+| `u_temperatura` | `float` | T_max del disco en kelvin; por defecto, 6500 |
 | `u_exposicion` | `float` | brillo final |

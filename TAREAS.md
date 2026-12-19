@@ -34,10 +34,10 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 ## Fase 3 — El disco de acreción
 | ID | Agente | Estado | Depende de | Ficheros | Aceptación |
 |---|---|---|---|---|---|
-| F06 | Claude Code | pendiente | F04 | `fisica/06-disco.md` | ISCO, Ω y cruce con el disco |
-| F07 | Claude Code | pendiente | F06 | `fisica/07-corrimiento.md` | Factor g e intensidad ∝ g⁴ |
-| T09 | Claude Code | pendiente | T08, F07 | `web/shaders/rayo.frag` | Todos los cruces con el disco y factor g |
-| T10 | OpenCode | pendiente | T09 | por concretar | Tabla de color por temperatura y exposición |
+| F06 | Claude Code | hecha | F04 | `fisica/06-disco.md` | ISCO, Ω y cruce con el disco |
+| F07 | Claude Code | hecha | F06 | `fisica/07-corrimiento.md` | Factor g e intensidad ∝ g⁴ |
+| T09 | Claude Code | pendiente | T10, F07 | `web/shaders/rayo.frag`, `web/js/simulador.js`, `web/simulador.html` | Todos los cruces con el disco y factor g |
+| T10 | OpenCode | pendiente | F07 | `referencia/generar_color.py`, `web/shaders/color.glsl` | Ver especificación |
 | T11 | Copilot | pendiente | T09 | por concretar | Interruptores de efectos e inclinación |
 
 ## Fase 4 — Pulido
@@ -91,6 +91,13 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 - Vistas (r, inclinación, acimut, fov en radianes): (30; 1,4; 0; 1,05), (6; 0,3; 2; 1,8), (100; 1,57; 4; 1,05) y (3,5; 2,5; 1; 2,4).
 - **Aceptación, por vista:** como mucho 2 píxeles en los que no coincida la captura; ningún píxel sin pasos; distancia entre direcciones < 1e-4 en el 99 % de los píxeles y < 1e-2 en todos. La página muestra las cifras y un veredicto claro.
 
+### T10 — Tabla de color por temperatura (OpenCode)
+- `referencia/generar_color.py`: calcula la tabla con las fórmulas de `fisica/07-corrimiento.md` §7.5, al pie de la letra, y escribe `web/shaders/color.glsl`. Solo biblioteca estándar.
+- 64 temperaturas repartidas por igual en **logaritmo** entre 1000 y 40 000 K, extremos incluidos.
+- `web/shaders/color.glsl`: un trozo de GLSL ES 3.00 sin `#version`, `precision`, `uniform` ni `main`, con la cabecera «generado por referencia/generar_color.py, no editar». Contiene la tabla como `const vec3 COLOR_TABLA[64]`, con 5 decimales, y `vec3 colorTemperatura(float kelvin)`, que limita la temperatura al rango e interpola linealmente en logaritmo entre las dos entradas vecinas.
+- El brillo y la exposición no van aquí: los aplica T09.
+- **Aceptación:** antes de interpolar, 6500 K da (1,042; 0,984; 1,035), 3000 K da (1,755; 0,849; 0,271) y 1000 K da (4,289; 0,123; 0), con ±0,003. Dos ejecuciones dan el mismo fichero.
+
 ## Notas
 - **T00 (Claude Code):** creados el repositorio local y los ficheros comunes. En el plan, `fisica/05` y T12 pasan a la fase 1, y se corrigen el test de 4/b y el motivo del paso adaptativo. En `AGENTS.md`, el comando de tests de Node usa un patrón (con el directorio falla en Node 22) y se añade el entorno `.venv`, porque numpy no está instalado.
 - **F01, F02, F03, F05 (Claude Code):** escritas. El algoritmo de `fisica/05` está probado con un prototipo contra la integral elíptica exacta. El término de segundo orden de `fisica/03` se cita sin derivar, pero coincide con el cálculo numérico.
@@ -106,3 +113,4 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 - **T07 (OpenCode):** implementados `web/shaders/cielo.glsl` (estrellas con hash entero y celdas de cubo, Vía Láctea tenue, rejilla de 15° con ecuador resaltado) y `web/pruebas/cielo.html` (WebGL2 directo, sin librerías ni física). Probada en Chromium con `python3 -m http.server -d web 8000` en `http://127.0.0.1:8000/pruebas/cielo.html`: sin errores en consola, casillas y arrastre funcionando, y vista del polo sin acumulación de estrellas. No se tocó T06 ni se añadieron tests automáticos; sin dudas.
 - **Revisión de T07 (Claude Code):** aprobada con dos correcciones en `cielo.glsl`: las estrellas formaban columnas (la posición reutilizaba el *hash* que decide si hay estrella) y se amontonaban en las esquinas del cubo (ahora las celdas son iguales en ángulo).
 - **T06 (Claude Code):** `rayo.frag` con la sombra, el cielo curvado y la rejilla. En imágenes de 2001 píxeles, los radios de la sombra y del anillo salen a menos de 0,2 píxeles de la teoría para r = 6, 10, 20 y 50. Frente al cálculo en doble precisión coinciden todas las capturas, y la dirección difiere como mucho 2·10⁻⁴. A 2048 × 1536 tarda 3-11 ms por imagen en un Apple M3. Vista inicial alejada a r = 30. Corregidos también el zoom bloqueado y la coma decimal de T05. Se mantiene el sentido del arrastre (el cielo sigue al dedo); revisarlo con el disco en T09. Cerca de la sombra las estrellas y la rejilla salen punteadas, porque son más finas que un píxel: es falta de suavizado, no un error de física.
+- **F06, F07 (Claude Code):** escritas. Cruces con el disco, factor g (con su signo) y flujo validados con cálculos independientes. T10 ya no espera a T09: va antes, porque solo necesita la fórmula del color. T09 tampoco espera a T08.
