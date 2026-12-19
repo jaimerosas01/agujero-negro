@@ -45,7 +45,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 |---|---|---|---|---|---|
 | T13 | OpenCode | pendiente | T14 | `web/simulador.html`, `web/js/simulador.js` | Ver especificación |
 | T14 | Copilot | hecha | T11 | `web/js/vistas.js`, `web/js/vistas.test.js`, `web/js/simulador.js`, `web/simulador.html` | Ver especificación |
-| T15 | Claude Code | pendiente | T13, T14 | por concretar | Página «Cómo funciona» y revisión completa |
+| T15 | Claude Code | en curso | T13, T14 | `web/como-funciona.html`, `web/js/figura-rayos.js`; enlaces en `web/index.html` y `web/simulador.html` | Página «Cómo funciona» y revisión completa |
 
 ## Especificaciones
 
@@ -169,3 +169,4 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
   Verificados los límites y la ida y vuelta en tests; probada la restauración, los presets y copiar enlace en Chromium local.
   No se tocaron shaders ni `fisica.js`; dudas: ninguna.
 - **Revisión de T14 (Claude Code):** aprobada. Restaura vistas completas, parciales y absurdas; una ráfaga de 20 movimientos escribe la URL una sola vez y no añade entradas al historial. Al fusionar, los enlaces se redondean a dos decimales.
+- **T15 (Claude Code):** escrita la página «Cómo funciona», con una figura que calcula sus rayos con `fisica.js`, y enlazada desde la vista 2D y el simulador. Falta la revisión completa, que se hace cuando termine T13.
