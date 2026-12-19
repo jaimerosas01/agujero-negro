@@ -29,7 +29,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | T05 | Copilot | hecha | T00 | `web/simulador.html`, `web/js/simulador.js`, `web/js/camara.js`, `web/js/camara.test.js`, `web/shaders/prueba.frag` | Ver especificación |
 | T06 | Claude Code | hecha | T05, F04, F05 | `web/shaders/rayo.frag`, `web/js/simulador.js`, `web/simulador.html`; retira `web/shaders/prueba.frag` | Radios de la sombra y del anillo de `fisica/04` §4.5, con ±1 píxel |
 | T07 | OpenCode | hecha | T00 | `web/shaders/cielo.glsl`, `web/pruebas/cielo.html` | Ver especificación |
-| T08 | Copilot | pendiente | T04, T06 | `web/pruebas/comparador.html`, `web/js/comparador.js` | Ver especificación |
+| T08 | Copilot | en revisión | T04, T06 | `web/pruebas/comparador.html`, `web/js/comparador.js` | Ver especificación |
 
 ## Fase 3 — El disco de acreción
 | ID | Agente | Estado | Depende de | Ficheros | Aceptación |
@@ -123,3 +123,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
   El trozo GLSL compila y enlaza en Chromium; los 11 tests existentes de la referencia siguen en verde. Sin dudas.
 - **Revisión de T10 (Claude Code):** aprobada. Las 64 entradas coinciden con un cálculo independiente y el error de interpolación es menor de 0,001.
 - **Revisión de T04 (Claude Code):** aprobada tras las correcciones; al fusionar se arregló la muestra del horizonte en la leyenda.
+- **T08 (Copilot):** implementado el comparador CPU/GPU para las cuatro vistas, con salida temporal RGBA32F y métricas por píxel.
+  Página servida localmente; cero capturas distintas y cero píxeles sin pasos en las cuatro vistas.
+  Direcciones bajo 1e-4: 93,55 %, 50,68 %, 99,41 % y 0,39 %; distancias máximas: 2,370e-2, 2,389e-2, 1,642e-2 y 2,469e-2.
+  Ninguna vista cumple las tolerancias; no se tocaron shader ni física ni se relajaron tolerancias. Investigar la discrepancia CPU/GPU.
