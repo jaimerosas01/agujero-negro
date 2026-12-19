@@ -27,9 +27,9 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 |---|---|---|---|---|---|
 | F04 | Claude Code | hecha | F02 | `fisica/04-camara.md` | Del píxel al rayo y vuelta a 3D |
 | T05 | Copilot | hecha | T00 | `web/simulador.html`, `web/js/simulador.js`, `web/js/camara.js`, `web/js/camara.test.js`, `web/shaders/prueba.frag` | Ver especificación |
-| T06 | Claude Code | pendiente | T05, F04, F05 | `web/shaders/rayo.frag` | Radios de la sombra y del anillo de `fisica/04` §4.5, con ±1 píxel |
+| T06 | Claude Code | hecha | T05, F04, F05 | `web/shaders/rayo.frag`, `web/js/simulador.js`, `web/simulador.html`; retira `web/shaders/prueba.frag` | Radios de la sombra y del anillo de `fisica/04` §4.5, con ±1 píxel |
 | T07 | OpenCode | hecha | T00 | `web/shaders/cielo.glsl`, `web/pruebas/cielo.html` | Ver especificación |
-| T08 | Copilot | pendiente | T06 | por concretar | Comparador CPU/GPU de 64 × 64 con tolerancia fijada por Claude Code |
+| T08 | Copilot | pendiente | T04, T06 | `web/pruebas/comparador.html`, `web/js/comparador.js` | Ver especificación |
 
 ## Fase 3 — El disco de acreción
 | ID | Agente | Estado | Depende de | Ficheros | Aceptación |
@@ -84,6 +84,13 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 - `web/pruebas/cielo.html`: página autónoma de prueba que carga `../shaders/cielo.glsl` con `fetch` y lo muestra **sin curvatura**, con las fórmulas de píxel a dirección de `CONVENCIONES.md`. Arrastrar gira la vista, hay dos casillas (estrellas y rejilla), se aplica la corrección gamma 1/2,2 al final y los errores de compilación se ven en la página.
 - **Aceptación:** sin costuras visibles entre caras del cubo ni acumulación en los polos; sin errores en la consola; fluido a pantalla completa.
 
+### T08 — Comparador CPU/GPU (Copilot)
+- Antes de empezar, Claude Code añade `iniciarRayo` y `direccionCielo` a `web/js/fisica.js`.
+- `web/pruebas/comparador.html` carga `rayo.frag` y, **solo en memoria**, sustituye `//@incluir cielo.glsl` por una `colorCielo` de relleno y la línea final de `colorSalida` por `colorSalida = vec4(d, float(fin));`. Si no encuentra alguna de las dos, muestra un error. Dibuja en una textura `RGBA32F` (`EXT_color_buffer_float`) de 64 × 64.
+- Para cada píxel calcula lo mismo en la CPU con `camara.js` y `fisica.js` (`hMax` por defecto), y compara si cae y la dirección `d`.
+- Vistas (r, inclinación, acimut, fov en radianes): (30; 1,4; 0; 1,05), (6; 0,3; 2; 1,8), (100; 1,57; 4; 1,05) y (3,5; 2,5; 1; 2,4).
+- **Aceptación, por vista:** como mucho 2 píxeles en los que no coincida la captura; ningún píxel sin pasos; distancia entre direcciones < 1e-4 en el 99 % de los píxeles y < 1e-2 en todos. La página muestra las cifras y un veredicto claro.
+
 ## Notas
 - **T00 (Claude Code):** creados el repositorio local y los ficheros comunes. En el plan, `fisica/05` y T12 pasan a la fase 1, y se corrigen el test de 4/b y el motivo del paso adaptativo. En `AGENTS.md`, el comando de tests de Node usa un patrón (con el directorio falla en Node 22) y se añade el entorno `.venv`, porque numpy no está instalado.
 - **F01, F02, F03, F05 (Claude Code):** escritas. El algoritmo de `fisica/05` está probado con un prototipo contra la integral elíptica exacta. El término de segundo orden de `fisica/03` se cita sin derivar, pero coincide con el cálculo numérico.
@@ -98,3 +105,4 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 - **Revisión de T05 (Claude Code):** aprobada. Shader y `camara.js` coinciden en seis píxeles, incluidas las esquinas. Pendiente para T13: quitar `user-scalable=no` de `simulador.html` y usar coma decimal en el panel. En T06 se decide el sentido del arrastre viendo la imagen.
 - **T07 (OpenCode):** implementados `web/shaders/cielo.glsl` (estrellas con hash entero y celdas de cubo, Vía Láctea tenue, rejilla de 15° con ecuador resaltado) y `web/pruebas/cielo.html` (WebGL2 directo, sin librerías ni física). Probada en Chromium con `python3 -m http.server -d web 8000` en `http://127.0.0.1:8000/pruebas/cielo.html`: sin errores en consola, casillas y arrastre funcionando, y vista del polo sin acumulación de estrellas. No se tocó T06 ni se añadieron tests automáticos; sin dudas.
 - **Revisión de T07 (Claude Code):** aprobada con dos correcciones en `cielo.glsl`: las estrellas formaban columnas (la posición reutilizaba el *hash* que decide si hay estrella) y se amontonaban en las esquinas del cubo (ahora las celdas son iguales en ángulo).
+- **T06 (Claude Code):** `rayo.frag` con la sombra, el cielo curvado y la rejilla. En imágenes de 2001 píxeles, los radios de la sombra y del anillo salen a menos de 0,2 píxeles de la teoría para r = 6, 10, 20 y 50. Frente al cálculo en doble precisión coinciden todas las capturas, y la dirección difiere como mucho 2·10⁻⁴. A 2048 × 1536 tarda 3-11 ms por imagen en un Apple M3. Vista inicial alejada a r = 30. Corregidos también el zoom bloqueado y la coma decimal de T05. Se mantiene el sentido del arrastre (el cielo sigue al dedo); revisarlo con el disco en T09. Cerca de la sombra las estrellas y la rejilla salen punteadas, porque son más finas que un píxel: es falta de suavizado, no un error de física.

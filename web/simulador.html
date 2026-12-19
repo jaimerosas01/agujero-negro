@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080b12">
-  <title>Prueba de cámara WebGL2</title>
+  <title>Simulador de agujero negro</title>
   <style>
     :root {
       color-scheme: dark;
@@ -62,6 +62,14 @@
       font-size: 0.85rem;
     }
 
+    #opciones {
+      display: flex;
+      gap: 1rem;
+      margin: 0.4rem 0 0;
+      font-size: 0.85rem;
+      pointer-events: auto;
+    }
+
     #error {
       position: fixed;
       right: 1rem;
@@ -80,11 +88,15 @@
   </style>
 </head>
 <body>
-  <canvas id="lienzo" aria-label="Vista de prueba de la cámara"></canvas>
+  <canvas id="lienzo" aria-label="Agujero negro visto desde la cámara"></canvas>
   <aside id="panel" aria-live="polite">
-    <h1>Prueba de cámara WebGL2</h1>
+    <h1>Agujero negro de Schwarzschild</h1>
     <p id="ayuda">Arrastra para girar; usa la rueda o pellizca para cambiar la distancia.</p>
     <p id="valores"></p>
+    <p id="opciones">
+      <label><input id="ver-cielo" type="checkbox" checked> Estrellas</label>
+      <label><input id="ver-rejilla" type="checkbox"> Rejilla del cielo</label>
+    </p>
   </aside>
   <pre id="error" role="alert" hidden></pre>
   <script type="module" src="./js/simulador.js"></script>
