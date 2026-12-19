@@ -64,7 +64,16 @@ Los números del ejemplo están redondeados; el fichero real lleva la precisión
 | `trazar_rayo(u0, du0, h_max=0.002)` | `trazarRayo(u0, du0, hMax = 0.002)` | `cae`, `phi_final` / `phiFinal`, `r_min` / `rMin` y `puntos` (lista de `[phi, u]`) |
 | `desviacion(b)` | `desviacion(b)` | `cae`, `desviacion`, `r_min` / `rMin` |
 
-En GLSL se usan los nombres de JS. Las firmas de cámara y disco se añaden con `fisica/04` y `fisica/06`.
+En GLSL se usan los nombres de JS. Las firmas del disco se añaden con `fisica/06`.
+
+Cámara (`fisica/04`), solo en JS y GLSL:
+
+| Función | Fichero JS | Devuelve |
+|---|---|---|
+| `baseCamara(inclinacion, acimut)` | `web/js/camara.js` | `radial`, `adelante`, `derecha`, `arriba` |
+| `direccionPixel(px, py, ancho, alto, fov, base)` | `web/js/camara.js` | `n` |
+| `iniciarRayo(r, n, radial)` | `web/js/fisica.js` | `u0`, `du0`, `e2`, `cosA`, `sinA` |
+| `direccionCielo(phiFinal, radial, e2)` | `web/js/fisica.js` | `d` |
 
 ## *Uniforms*
 | Nombre | Tipo | Significado |
