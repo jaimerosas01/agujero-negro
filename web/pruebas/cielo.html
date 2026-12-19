@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba del cielo procedural</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    color: #fff;
+    font-family: system-ui, sans-serif;
+  }
+  #lienzo {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    touch-action: none;
+    cursor: grab;
+  }
+  #lienzo.arrastrando {
+    cursor: grabbing;
+  }
+  #controles {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    padding: 0.55rem 0.8rem;
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 0.4rem;
+    font-size: 0.95rem;
+  }
+  #controles label {
+    display: flex;
+    gap: 0.35rem;
+    align-items: center;
+    user-select: none;
+  }
+  #errores {
+    display: none;
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    padding: 1rem;
+    overflow: auto;
+    background: rgba(45, 0, 0, 0.94);
+    color: #ffd6d6;
+    font-size: 0.85rem;
+    white-space: pre-wrap;
+  }
+  #errores.visible {
+    display: block;
+  }
+</style>
+</head>
+<body>
+<canvas id="lienzo" aria-label="Cielo procedural de prueba"></canvas>
+<div id="controles">
+  <label><input id="estrellas" type="checkbox" checked> Estrellas</label>
+  <label><input id="rejilla" type="checkbox"> Rejilla</label>
+</div>
+<pre id="errores" role="alert"></pre>
+
+<script type="module">
+const lienzo = document.getElementById("lienzo");
+const casillaEstrellas = document.getElementById("estrellas");
+const casillaRejilla = document.getElementById("rejilla");
+const cajaErrores = document.getElementById("errores");
+
+function mostrarError(texto) {
+  cajaErrores.textContent = texto;
+  cajaErrores.classList.add("visible");
+}
+
+function baseCamara(inclinacion, acimut) {
+  const si = Math.sin(inclinacion);
+  const ci = Math.cos(inclinacion);
+  const sa = Math.sin(acimut);
+  const ca = Math.cos(acimut);
+  const radial = [si * ca, si * sa, ci];
+  const adelante = [-radial[0], -radial[1], -radial[2]];
+  const derecha = [-sa, ca, 0];
+  const arriba = [-ci * ca, -ci * sa, si];
+  return { radial, adelante, derecha, arriba };
+}
+
+function compilarShader(gl, tipo, fuente, nombre) {
+  const shader = gl.createShader(tipo);
+  gl.shaderSource(shader, fuente);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    const registro = gl.getShaderInfoLog(shader) || "Error desconocido";
+    gl.deleteShader(shader);
+    throw new Error("Error al compilar " + nombre + ":\n" + registro);
+  }
+  return shader;
+}
+
+function crearPrograma(gl, fuenteVert, fuenteFrag) {
+  const vert = compilarShader(gl, gl.VERTEX_SHADER, fuenteVert, "el shader de vertices");
+  const frag = compilarShader(gl, gl.FRAGMENT_SHADER, fuenteFrag, "el shader de fragmentos");
+  const programa = gl.createProgram();
+  gl.attachShader(programa, vert);
+  gl.attachShader(programa, frag);
+  gl.linkProgram(programa);
+  gl.deleteShader(vert);
+  gl.deleteShader(frag);
+  if (!gl.getProgramParameter(programa, gl.LINK_STATUS)) {
+    const registro = gl.getProgramInfoLog(programa) || "Error desconocido";
+    gl.deleteProgram(programa);
+    throw new Error("Error al enlazar el programa:\n" + registro);
+  }
+  return programa;
+}
+
+async function cargarFuente(url) {
+  const respuesta = await fetch(url);
+  if (!respuesta.ok) {
+    throw new Error("No se pudo cargar " + url + " (" + respuesta.status + ")");
+  }
+  return await respuesta.text();
+}
+
+async function iniciar() {
+  const gl = lienzo.getContext("webgl2", { antialias: false, alpha: false });
+  if (!gl) {
+    throw new Error("WebGL2 no esta disponible en este navegador.");
+  }
+
+  const fuenteCielo = await cargarFuente("../shaders/cielo.glsl");
+
+  const fuenteVert = `#version 300 es
+precision highp float;
+
+const vec2 posiciones[3] = vec2[3](
+    vec2(-1.0, -1.0),
+    vec2(3.0, -1.0),
+    vec2(-1.0, 3.0)
+);
+
+void main() {
+    gl_Position = vec4(posiciones[gl_VertexID], 0.0, 1.0);
+}
+`;
+
+  const fuenteFrag = `#version 300 es
+precision highp float;
+precision highp int;
+
+${fuenteCielo}
+
+uniform vec2 u_resolucion;
+uniform vec3 u_adelante;
+uniform vec3 u_derecha;
+uniform vec3 u_arriba;
+uniform float u_fov;
+uniform bool u_ver_estrellas;
+uniform bool u_ver_rejilla;
+
+out vec4 colorSalida;
+
+void main() {
+    vec2 px = gl_FragCoord.xy;
+    float x = (2.0 * px.x / u_resolucion.x - 1.0) * (u_resolucion.x / u_resolucion.y) * tan(0.5 * u_fov);
+    float y = (2.0 * px.y / u_resolucion.y - 1.0) * tan(0.5 * u_fov);
+    vec3 n = normalize(u_adelante + x * u_derecha + y * u_arriba);
+    vec3 color = colorCielo(n, u_ver_estrellas, u_ver_rejilla);
+    color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));
+    colorSalida = vec4(color, 1.0);
+}
+`;
+
+  const programa = crearPrograma(gl, fuenteVert, fuenteFrag);
+  gl.useProgram(programa);
+
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+
+  const uResolucion = gl.getUniformLocation(programa, "u_resolucion");
+  const uAdelante = gl.getUniformLocation(programa, "u_adelante");
+  const uDerecha = gl.getUniformLocation(programa, "u_derecha");
+  const uArriba = gl.getUniformLocation(programa, "u_arriba");
+  const uFov = gl.getUniformLocation(programa, "u_fov");
+  const uVerEstrellas = gl.getUniformLocation(programa, "u_ver_estrellas");
+  const uVerRejilla = gl.getUniformLocation(programa, "u_ver_rejilla");
+
+  const fov = (60 * Math.PI) / 180;
+  let inclinacion = (60 * Math.PI) / 180;
+  let acimut = 0.4;
+  let arrastrando = false;
+  let ultimoX = 0;
+  let ultimoY = 0;
+  let pendiente = false;
+
+  function ajustarTamano() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const ancho = Math.max(1, Math.round(lienzo.clientWidth * dpr));
+    const alto = Math.max(1, Math.round(lienzo.clientHeight * dpr));
+    if (lienzo.width !== ancho || lienzo.height !== alto) {
+      lienzo.width = ancho;
+      lienzo.height = alto;
+    }
+    gl.viewport(0, 0, lienzo.width, lienzo.height);
+  }
+
+  function dibujar() {
+    ajustarTamano();
+    const base = baseCamara(inclinacion, acimut);
+    gl.useProgram(programa);
+    gl.uniform2f(uResolucion, lienzo.width, lienzo.height);
+    gl.uniform3f(uAdelante, base.adelante[0], base.adelante[1], base.adelante[2]);
+    gl.uniform3f(uDerecha, base.derecha[0], base.derecha[1], base.derecha[2]);
+    gl.uniform3f(uArriba, base.arriba[0], base.arriba[1], base.arriba[2]);
+    gl.uniform1f(uFov, fov);
+    gl.uniform1i(uVerEstrellas, casillaEstrellas.checked ? 1 : 0);
+    gl.uniform1i(uVerRejilla, casillaRejilla.checked ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function solicitarDibujo() {
+    if (pendiente) {
+      return;
+    }
+    pendiente = true;
+    requestAnimationFrame(() => {
+      pendiente = false;
+      dibujar();
+    });
+  }
+
+  lienzo.addEventListener("pointerdown", (evento) => {
+    arrastrando = true;
+    ultimoX = evento.clientX;
+    ultimoY = evento.clientY;
+    lienzo.setPointerCapture(evento.pointerId);
+    lienzo.classList.add("arrastrando");
+  });
+
+  lienzo.addEventListener("pointermove", (evento) => {
+    if (!arrastrando) {
+      return;
+    }
+    const dx = evento.clientX - ultimoX;
+    const dy = evento.clientY - ultimoY;
+    ultimoX = evento.clientX;
+    ultimoY = evento.clientY;
+    acimut -= dx * 0.005;
+    inclinacion = Math.min(Math.PI, Math.max(0, inclinacion + dy * 0.005));
+    solicitarDibujo();
+  });
+
+  function soltar(evento) {
+    if (!arrastrando) {
+      return;
+    }
+    arrastrando = false;
+    lienzo.classList.remove("arrastrando");
+    if (lienzo.hasPointerCapture(evento.pointerId)) {
+      lienzo.releasePointerCapture(evento.pointerId);
+    }
+  }
+
+  lienzo.addEventListener("pointerup", soltar);
+  lienzo.addEventListener("pointercancel", soltar);
+
+  casillaEstrellas.addEventListener("change", solicitarDibujo);
+  casillaRejilla.addEventListener("change", solicitarDibujo);
+  window.addEventListener("resize", solicitarDibujo);
+
+  solicitarDibujo();
+}
+
+iniciar().catch((error) => {
+  mostrarError(String(error && error.message ? error.message : error));
+});
+</script>
+</body>
+</html>

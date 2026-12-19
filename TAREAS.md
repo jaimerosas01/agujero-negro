@@ -28,7 +28,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | F04 | Claude Code | hecha | F02 | `fisica/04-camara.md` | Del píxel al rayo y vuelta a 3D |
 | T05 | Copilot | pendiente | T00 | `web/simulador.html`, `web/js/simulador.js`, `web/js/camara.js`, `web/js/camara.test.js`, `web/shaders/prueba.frag` | Ver especificación |
 | T06 | Claude Code | pendiente | T05, F04, F05 | `web/shaders/rayo.frag` | Radios de la sombra y del anillo de `fisica/04` §4.5, con ±1 píxel |
-| T07 | OpenCode | pendiente | T06 | por concretar | Estrellas procedurales y rejilla opcional |
+| T07 | OpenCode | en revisión | T00 | `web/shaders/cielo.glsl`, `web/pruebas/cielo.html` | Ver especificación |
 | T08 | Copilot | pendiente | T06 | por concretar | Comparador CPU/GPU de 64 × 64 con tolerancia fijada por Claude Code |
 
 ## Fase 3 — El disco de acreción
@@ -75,6 +75,15 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 - *Uniforms*: de momento solo `u_resolucion`, `u_camara_r`, `u_camara_inclinacion`, `u_camara_acimut` y `u_fov`.
 - **Aceptación:** tests en Node de que la base es ortonormal y derecha = adelante × arriba, también en i = 0; de que el centro de la imagen da `adelante`; y la página funciona con ratón y con táctil.
 
+### T07 — Cielo procedural (OpenCode)
+- `web/shaders/cielo.glsl`: un trozo de GLSL ES 3.00 **sin** `#version`, `precision`, `uniform` ni `main`, que T06 pegará dentro de `rayo.frag`. Define `vec3 colorCielo(vec3 d, bool verEstrellas, bool verRejilla)`: recibe una dirección unitaria en los ejes de `CONVENCIONES.md` y devuelve color RGB lineal. Las funciones auxiliares llevan el prefijo `cielo`.
+- **Estrellas:** dividir la esfera en celdas con las seis caras de un cubo, para que no se amontonen en los polos. Cada celda tiene como mucho una estrella, colocada lejos de sus bordes para no mirar las vecinas. Posición, brillo y color salen de un *hash* de enteros (`uint`), no de `fract(sin(...))`, que cambia según la GPU. Muchas débiles y pocas brillantes, con tonos de azulado a anaranjado. Perfil gaussiano de unos 0,001 radianes, medido como ángulo respecto a `d`.
+- **Fondo:** casi negro, con una banda tenue e inclinada tipo Vía Láctea.
+- **Rejilla:** meridianos y paralelos cada 15° respecto al eje z, de ancho angular constante, con el ecuador resaltado y un color distinto en cada hemisferio.
+- **Prohibido** usar `dFdx`, `dFdy` o `fwidth`: con la luz curvada, dos píxeles vecinos pueden mirar a sitios muy distintos. Tampoco texturas, imágenes ni tiempo: la misma `d` da siempre el mismo color.
+- `web/pruebas/cielo.html`: página autónoma de prueba que carga `../shaders/cielo.glsl` con `fetch` y lo muestra **sin curvatura**, con las fórmulas de píxel a dirección de `CONVENCIONES.md`. Arrastrar gira la vista, hay dos casillas (estrellas y rejilla), se aplica la corrección gamma 1/2,2 al final y los errores de compilación se ven en la página.
+- **Aceptación:** sin costuras visibles entre caras del cubo ni acumulación en los polos; sin errores en la consola; fluido a pantalla completa.
+
 ## Notas
 - **T00 (Claude Code):** creados el repositorio local y los ficheros comunes. En el plan, `fisica/05` y T12 pasan a la fase 1, y se corrigen el test de 4/b y el motivo del paso adaptativo. En `AGENTS.md`, el comando de tests de Node usa un patrón (con el directorio falla en Node 22) y se añade el entorno `.venv`, porque numpy no está instalado.
 - **F01, F02, F03, F05 (Claude Code):** escritas. El algoritmo de `fisica/05` está probado con un prototipo contra la integral elíptica exacta. El término de segundo orden de `fisica/03` se cita sin derivar, pero coincide con el cálculo numérico.
@@ -82,3 +91,4 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 - **T01, T02 (OpenCode):** implementados `integrador.py` (RK4 y parada de `fisica/05` al pie de la letra), `graficos.py` (genera `referencia/rayos.png`) y `generar_referencia.py` (escribe `pruebas/referencia.json`). Comprobados los valores de aceptación de T01 y que dos ejecuciones de T02 dan el mismo fichero byte a byte. No se añadieron tests (son T03) ni se tocó ninguna fórmula; sin dudas.
 - **Revisión de T01 y T02 (Claude Code):** aprobadas. Los 21 rayos de `referencia.json` coinciden con la solución exacta (error relativo máximo de la desviación, 7,9·10⁻⁸).
 - **T03 (Claude Code):** 11 tests en `referencia/test_integrador.py`. Comparan con b_c, r mínimo exacto, Δφ por cuadratura, la conservación de 1/b², el paso adaptativo y el contenido de `referencia.json`. Comprobado que fallan si se altera el integrador a propósito. Añadida la especificación de T04.
+- **T07 (OpenCode):** implementados `web/shaders/cielo.glsl` (estrellas con hash entero y celdas de cubo, Vía Láctea tenue, rejilla de 15° con ecuador resaltado) y `web/pruebas/cielo.html` (WebGL2 directo, sin librerías ni física). Probada en Chromium con `python3 -m http.server -d web 8000` en `http://127.0.0.1:8000/pruebas/cielo.html`: sin errores en consola, casillas y arrastre funcionando, y vista del polo sin acumulación de estrellas. No se tocó T06 ni se añadieron tests automáticos; sin dudas.
