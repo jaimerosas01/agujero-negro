@@ -1,0 +1,113 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #eef2ff;
+  background: #080b12;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 20rem;
+  min-height: 100vh;
+  margin: 0;
+}
+
+.aplicacion {
+  display: grid;
+  min-height: 100vh;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  padding: 1rem;
+}
+
+.encabezado,
+.controles {
+  width: min(100%, 42rem);
+  margin-inline: auto;
+}
+
+.encabezado h1 {
+  margin: 0;
+  font-size: clamp(1.15rem, 3vw, 1.6rem);
+}
+
+.encabezado p,
+.controles p {
+  margin: 0.3rem 0 0;
+  color: #aab5cc;
+  font-size: 0.9rem;
+}
+
+.grafico {
+  display: grid;
+  min-height: 0;
+  place-items: center;
+}
+
+canvas {
+  display: block;
+  width: min(88vw, 68vh, 42rem);
+  height: min(88vw, 68vh, 42rem);
+  border: 1px solid #293247;
+  background: #0c111c;
+}
+
+.controles {
+  display: grid;
+  gap: 0.45rem;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.controles label {
+  font-weight: 600;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: #ffb454;
+}
+
+#estado {
+  min-height: 1.35em;
+  color: #ffd18b;
+  font-weight: 600;
+}
+
+.leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 1rem;
+}
+
+.muestra {
+  display: inline-block;
+  width: 1.5rem;
+  height: 0;
+  margin-left: 0.15rem;
+  vertical-align: middle;
+}
+
+.esfera {
+  border-top: 1px dashed #8a9ab8;
+}
+
+.horizonte {
+  border-top: 2px solid #05070b;
+}
+
+@media (max-height: 36rem) {
+  .aplicacion {
+    gap: 0.3rem;
+    padding: 0.5rem;
+  }
+
+  canvas {
+    width: min(72vw, 58vh, 34rem);
+    height: min(72vw, 58vh, 34rem);
+  }
+}
