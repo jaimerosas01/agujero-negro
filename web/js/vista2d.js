@@ -5,9 +5,15 @@ const contexto = lienzo.getContext("2d");
 const deslizador = document.getElementById("impacto");
 const valorImpacto = document.getElementById("valor-impacto");
 const estado = document.getElementById("estado");
+const botonOrbita = document.getElementById("orbita");
 const RANGO = 15;
 const RADIO_FOTONES = 3;
 const RADIO_HORIZONTE = 2;
+let parametroImpacto = Number(deslizador.value);
+
+function formatear(valor, decimales) {
+  return valor.toFixed(decimales).replace(".", ",");
+}
 
 function coordenadas(x, y, escala, centro) {
   return [centro + x * escala, centro - y * escala];
@@ -61,37 +67,41 @@ function dibujarRayo(puntos, escala, centro) {
 
 function dibujarCirculos(escala, centro) {
   const radios = [
-    { radio: RADIO_FOTONES, color: "#a7b3ca", discontinua: [6, 6], ancho: 1.5 },
-    { radio: RADIO_HORIZONTE, color: "#020307", discontinua: [], ancho: 2 }
+    { radio: RADIO_FOTONES, color: "#a7b3ca", relleno: null, discontinua: [6, 6], ancho: 1.5 },
+    { radio: RADIO_HORIZONTE, color: "#a7b3ca", relleno: "#020307", discontinua: [], ancho: 1.5 }
   ];
 
-  for (const { radio, color, discontinua, ancho } of radios) {
+  for (const { radio, color, relleno, discontinua, ancho } of radios) {
     contexto.beginPath();
     contexto.setLineDash(discontinua);
     contexto.lineWidth = ancho;
-    contexto.strokeStyle = color;
     contexto.arc(centro, centro, radio * escala, 0, 2 * Math.PI);
-    if (radio === RADIO_HORIZONTE) {
-      contexto.fillStyle = "#020307";
+    if (relleno) {
+      contexto.fillStyle = relleno;
       contexto.fill();
     }
+    contexto.strokeStyle = color;
     contexto.stroke();
   }
   contexto.setLineDash([]);
 }
 
 function mostrarRayo() {
-  const b = Number(deslizador.value);
-  valorImpacto.value = b.toFixed(2).replace(".", ",");
+  const b = parametroImpacto;
+  valorImpacto.value = b === 5.197 ? "5,197" : formatear(b, 2);
+  botonOrbita.setAttribute("aria-pressed", String(b === 5.197));
 
   try {
-    const rayo = trazarRayo(0.0, 1.0 / b);
-    const desviacion = rayo.phiFinal - Math.PI;
-    estado.textContent = rayo.cae
-      ? "El rayo cae en el agujero negro."
-      : desviacion > Math.PI
-        ? `El rayo orbita antes de escapar (desviación ${desviacion.toFixed(2).replace(".", ",")} rad).`
-        : `El rayo se curva y escapa (desviación ${desviacion.toFixed(2).replace(".", ",")} rad).`;
+    const rayo = trazarRayo(0.0, 1.0 / b, 0.01);
+    const desviacionGrados = (rayo.phiFinal - Math.PI) * 180 / Math.PI;
+    const textoDesviacion = rayo.cae ? "—" : `${formatear(desviacionGrados, 1)}°`;
+    const textoRMin = rayo.rMin === null ? "—" : formatear(rayo.rMin, 2);
+    const descripcionRayo = rayo.cae
+      ? "El rayo cae en el agujero negro"
+      : desviacionGrados > 180
+        ? "El rayo orbita y escapa"
+        : "El rayo se curva y escapa";
+    estado.textContent = `${descripcionRayo} · desviación: ${textoDesviacion} · r mínimo: ${textoRMin}`;
 
     const escala = lienzo.width / (2 * RANGO);
     const centro = lienzo.width / 2;
@@ -113,6 +123,14 @@ function ajustarLienzo() {
   mostrarRayo();
 }
 
-deslizador.addEventListener("input", mostrarRayo);
+deslizador.addEventListener("input", () => {
+  parametroImpacto = Number(deslizador.value);
+  mostrarRayo();
+});
+botonOrbita.addEventListener("click", () => {
+  parametroImpacto = 5.197;
+  deslizador.value = "5.20";
+  mostrarRayo();
+});
 window.addEventListener("resize", ajustarLienzo, { passive: true });
 ajustarLienzo();

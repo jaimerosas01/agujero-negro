@@ -102,9 +102,9 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
   La imagen muestra únicamente la dirección de cada rayo; no se añadió sombra, curvatura ni física.
   Se añadieron pruebas de ortonormalidad, orientación y dirección central; el comando de Node termina correctamente.
   Dudas: ninguna; `u_camara_r` queda reservado para las fases posteriores.
-- **T04 (Copilot):** traducido el integrador a JavaScript y contrastados los 21 rayos con la referencia.
-  Añadida una vista 2D con deslizador para rayos que escapan, orbitan o caen.
-  No se modificaron las ecuaciones ni el shader.
+- **T04 (Copilot):** integrador JavaScript contrastado con los 21 rayos de referencia; ecuaciones sin cambios.
+  Vista 2D con deslizador de b entre 0,5 y 12 y botón para b = 5,197.
+  Resultado en grados y radio mínimo; horizonte negro con borde claro.
   Dudas: ninguna.
 - **Revisión de T05 (Claude Code):** aprobada. Shader y `camara.js` coinciden en seis píxeles, incluidas las esquinas. Pendiente para T13: quitar `user-scalable=no` de `simulador.html` y usar coma decimal en el panel. En T06 se decide el sentido del arrastre viendo la imagen.
 - **T07 (OpenCode):** implementados `web/shaders/cielo.glsl` (estrellas con hash entero y celdas de cubo, Vía Láctea tenue, rejilla de 15° con ecuador resaltado) y `web/pruebas/cielo.html` (WebGL2 directo, sin librerías ni física). Probada en Chromium con `python3 -m http.server -d web 8000` en `http://127.0.0.1:8000/pruebas/cielo.html`: sin errores en consola, casillas y arrastre funcionando, y vista del polo sin acumulación de estrellas. No se tocó T06 ni se añadieron tests automáticos; sin dudas.

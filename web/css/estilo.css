@@ -71,6 +71,29 @@ input[type="range"] {
   accent-color: #ffb454;
 }
 
+button {
+  justify-self: start;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #71809a;
+  border-radius: 0.4rem;
+  background: #182235;
+  color: #eef2ff;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover,
+button[aria-pressed="true"] {
+  border-color: #ffb454;
+  background: #292719;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid #ffb454;
+  outline-offset: 3px;
+}
+
 #estado {
   min-height: 1.35em;
   color: #ffd18b;
