@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b12">
+  <title>Comparador CPU/GPU</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+      background: #080b12;
+      color: #eef2ff;
+    }
+
+    body {
+      max-width: 70rem;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+
+    h1 {
+      margin-top: 0;
+    }
+
+    p {
+      color: #c3cbe0;
+      line-height: 1.5;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th,
+    td {
+      padding: 0.65rem;
+      border: 1px solid #ffffff24;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #151b29;
+    }
+
+    .correcto {
+      color: #83e6a3;
+    }
+
+    .fallo {
+      color: #ff8997;
+    }
+
+    #estado {
+      padding: 0.8rem 1rem;
+      border-radius: 0.5rem;
+      background: #151b29;
+    }
+
+    #error {
+      padding: 1rem;
+      border: 1px solid #ff7585;
+      border-radius: 0.5rem;
+      background: #2b1018;
+      color: #ffe3e7;
+      white-space: pre-wrap;
+    }
+
+    @media (max-width: 42rem) {
+      body {
+        padding: 1rem;
+      }
+
+      table {
+        font-size: 0.78rem;
+      }
+
+      th,
+      td {
+        padding: 0.4rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Comparador CPU/GPU</h1>
+    <p>
+      Compara 4096 rayos por vista entre la integración de JavaScript y el shader
+      WebGL2. La salida GPU se calcula en una textura RGBA32F de 64 × 64. Las
+      direcciones se comparan solo en los rayos que escapan.
+    </p>
+    <p id="estado" aria-live="polite">Preparando comparador…</p>
+    <pre id="error" role="alert" hidden></pre>
+    <table>
+      <thead>
+        <tr>
+          <th>Vista (r; inclinación; acimut; fov)</th>
+          <th>Capturas distintas</th>
+          <th>Píxeles sin pasos</th>
+          <th>Direcciones &lt; 1e-4</th>
+          <th>Distancia p99</th>
+          <th>Distancia máxima</th>
+          <th>Veredicto</th>
+        </tr>
+      </thead>
+      <tbody id="resultados"></tbody>
+    </table>
+  </main>
+  <canvas id="lienzo" width="64" height="64" hidden></canvas>
+  <script type="module" src="../js/comparador.js"></script>
+</body>
+</html>

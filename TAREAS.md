@@ -29,7 +29,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | T05 | Copilot | hecha | T00 | `web/simulador.html`, `web/js/simulador.js`, `web/js/camara.js`, `web/js/camara.test.js`, `web/shaders/prueba.frag` | Ver especificación |
 | T06 | Claude Code | hecha | T05, F04, F05 | `web/shaders/rayo.frag`, `web/js/simulador.js`, `web/simulador.html`; retira `web/shaders/prueba.frag` | Radios de la sombra y del anillo de `fisica/04` §4.5, con ±1 píxel |
 | T07 | OpenCode | hecha | T00 | `web/shaders/cielo.glsl`, `web/pruebas/cielo.html` | Ver especificación |
-| T08 | Copilot | pendiente | T04, T06 | `web/pruebas/comparador.html`, `web/js/comparador.js` | Ver especificación |
+| T08 | Copilot | hecha | T04, T06 | `web/pruebas/comparador.html`, `web/js/comparador.js` | Ver especificación |
 
 ## Fase 3 — El disco de acreción
 | ID | Agente | Estado | Depende de | Ficheros | Aceptación |
@@ -88,8 +88,8 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 - `iniciarRayo` y `direccionCielo` ya están en `web/js/fisica.js`. Si `du0` es `null` (rayo casi radial), cae si `cosA > 0`; si no, `d = n`.
 - `web/pruebas/comparador.html` carga `rayo.frag` y, **solo en memoria**, sustituye `//@incluir cielo.glsl` por una `colorCielo` de relleno, `//@incluir color.glsl` por el contenido de `color.glsl` y la línea final de `colorSalida` por `colorSalida = vec4(d, float(fin));`. Si no encuentra alguna de las dos, muestra un error. Con `u_ver_disco` a falso. Dibuja en una textura `RGBA32F` (`EXT_color_buffer_float`) de 64 × 64.
 - Para cada píxel calcula lo mismo en la CPU con `camara.js` y `fisica.js` (`hMax` por defecto), y compara si cae y la dirección `d`.
-- Vistas (r, inclinación, acimut, fov en radianes): (30; 1,4; 0; 1,05), (6; 0,3; 2; 1,8), (100; 1,57; 4; 1,05) y (3,5; 2,5; 1; 2,4).
-- **Aceptación, por vista:** como mucho 2 píxeles en los que no coincida la captura; ningún píxel sin pasos; distancia entre direcciones < 1e-4 en el 99 % de los píxeles y < 1e-2 en todos. La página muestra las cifras y un veredicto claro.
+- Vistas (r, inclinación, acimut, fov en radianes): (30; 1,4; 0; 1,05), (6; 0,3; 2; 1,8), (100; 1,57; 4; 1,05) y (3,5; 2,5; 1; 2,8).
+- **Aceptación, por vista:** como mucho 2 píxeles en los que no coincida la captura; ningún píxel sin pasos; entre los rayos que escapan, distancia entre direcciones < 1e-4 en el 99 % y < 1e-2 en todos. La página muestra las cifras y un veredicto claro.
 
 ### T10 — Tabla de color por temperatura (OpenCode)
 - `referencia/generar_color.py`: calcula la tabla con las fórmulas de `fisica/07-corrimiento.md` §7.5, al pie de la letra, y escribe `web/shaders/color.glsl`. Solo biblioteca estándar.
@@ -135,3 +135,9 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 - **T09 (Claude Code):** disco opaco con todos los cruces, factor g, flujo y color en `rayo.frag`. Comparado con la CPU en cinco vistas de 128 × 128: ningún píxel discrepa, el radio del cruce difiere menos de 3·10⁻⁴ y g menos de 5·10⁻⁵ (relativos). Unos 8 ms por imagen a 2048 × 1536 en un Apple M3. Se añade un mapeo de tonos, 1 − exp(−color), y la vista inicial pasa a r = 40 para que quepa el disco. El arrastre va ahora al revés que en T05: arrastrar hacia abajo enseña el disco desde arriba. Los bordes del disco no llevan suavizado.
 - **T12 (OpenCode):** creados `.github/workflows/pruebas.yml` (Python 3.13 y Node 22 en `push` y `pull_request`, sin instalar dependencias, permisos `contents: read`) y `.github/workflows/paginas.yml` (solo `workflow_dispatch`, publica `web/` con las acciones oficiales de Pages, permisos mínimos `contents: read`, `pages: write` e `id-token: write`).
   Comprobados en local los dos comandos: 11 tests de Python y 8 de Node, todos en verde. No se ha subido la rama ni se ha activado nada en GitHub. Sin dudas.
+- **T08 (Copilot):** implementado el comparador CPU/GPU para las cuatro vistas, con salida temporal RGBA32F y métricas por píxel.
+  Página servida localmente; cero capturas distintas y cero píxeles sin pasos en las cuatro vistas.
+  Direcciones bajo 1e-4: 93,55 %, 50,68 %, 99,41 % y 0,39 %; distancias máximas: 2,370e-2, 2,389e-2, 1,642e-2 y 2,469e-2.
+  Ninguna vista cumple las tolerancias; no se tocaron shader ni física ni se relajaron tolerancias. Investigar la discrepancia CPU/GPU.
+- **Revisión de T08 (Claude Code):** aprobada; 4 de 4 vistas cumplen. Los fallos de la nota de Copilot venían de la especificación, no del código: se comparaba la dirección también en los rayos capturados, donde no significa nada, y en la cuarta vista no escapaba ningún rayo. Corregidas ambas cosas y adaptado al shader con disco. Detecta cinco errores provocados a propósito en el shader.
+- **Revisión de T12 (Claude Code):** aprobada. Actualizadas las acciones a sus versiones vigentes. Falta ver la primera ejecución en GitHub. Para publicar hay que hacer público el repositorio y activar Pages con origen «GitHub Actions».
