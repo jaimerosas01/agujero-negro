@@ -140,4 +140,4 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
   Direcciones bajo 1e-4: 93,55 %, 50,68 %, 99,41 % y 0,39 %; distancias máximas: 2,370e-2, 2,389e-2, 1,642e-2 y 2,469e-2.
   Ninguna vista cumple las tolerancias; no se tocaron shader ni física ni se relajaron tolerancias. Investigar la discrepancia CPU/GPU.
 - **Revisión de T08 (Claude Code):** aprobada; 4 de 4 vistas cumplen. Los fallos de la nota de Copilot venían de la especificación, no del código: se comparaba la dirección también en los rayos capturados, donde no significa nada, y en la cuarta vista no escapaba ningún rayo. Corregidas ambas cosas y adaptado al shader con disco. Detecta cinco errores provocados a propósito en el shader.
-- **Revisión de T12 (Claude Code):** aprobada. Actualizadas las acciones a sus versiones vigentes. Falta ver la primera ejecución en GitHub. Para publicar hay que hacer público el repositorio y activar Pages con origen «GitHub Actions».
+- **Revisión de T12 (Claude Code):** aprobada. Actualizadas las acciones a sus versiones vigentes. La primera ejecución en GitHub pasó entera.

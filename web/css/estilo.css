@@ -42,6 +42,10 @@ body {
   font-size: 0.9rem;
 }
 
+a {
+  color: #ffb454;
+}
+
 .grafico {
   display: grid;
   min-height: 0;
