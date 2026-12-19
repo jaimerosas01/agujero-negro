@@ -1,0 +1,188 @@
+const lienzo = document.getElementById("lienzo");
+const valores = document.getElementById("valores");
+const cajaError = document.getElementById("error");
+
+const camara = {
+  r: 20,
+  inclinacion: 80 * Math.PI / 180,
+  acimut: 0,
+  fov: 60 * Math.PI / 180
+};
+const punteros = new Map();
+let distanciaPellizco = null;
+let gl;
+let programa;
+let uniformes;
+let dibujoPendiente = false;
+
+function mostrarError(mensaje) {
+  cajaError.textContent = mensaje;
+  cajaError.hidden = false;
+}
+
+function limitar(valor, minimo, maximo) {
+  return Math.min(maximo, Math.max(minimo, valor));
+}
+
+function actualizarValores() {
+  const grados = camara.inclinacion * 180 / Math.PI;
+  valores.textContent = `r = ${camara.r.toFixed(1)} · inclinación = ${grados.toFixed(1)}°`;
+}
+
+function programarDibujo() {
+  if (!dibujoPendiente) {
+    dibujoPendiente = true;
+    requestAnimationFrame(dibujar);
+  }
+}
+
+function dibujar() {
+  dibujoPendiente = false;
+  gl.viewport(0, 0, lienzo.width, lienzo.height);
+  gl.useProgram(programa);
+  gl.uniform2f(uniformes.resolucion, lienzo.width, lienzo.height);
+  gl.uniform1f(uniformes.radio, camara.r);
+  gl.uniform1f(uniformes.inclinacion, camara.inclinacion);
+  gl.uniform1f(uniformes.acimut, camara.acimut);
+  gl.uniform1f(uniformes.fov, camara.fov);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+
+function ajustarResolucion() {
+  const escala = Math.min(window.devicePixelRatio || 1, 2);
+  const ancho = Math.max(1, Math.round(lienzo.clientWidth * escala));
+  const alto = Math.max(1, Math.round(lienzo.clientHeight * escala));
+
+  if (lienzo.width !== ancho || lienzo.height !== alto) {
+    lienzo.width = ancho;
+    lienzo.height = alto;
+    programarDibujo();
+  }
+}
+
+function compilarShader(tipo, fuente) {
+  const shader = gl.createShader(tipo);
+  gl.shaderSource(shader, fuente);
+  gl.compileShader(shader);
+
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    const detalle = gl.getShaderInfoLog(shader) || "sin detalles";
+    gl.deleteShader(shader);
+    throw new Error(`Error al compilar el shader: ${detalle}`);
+  }
+
+  return shader;
+}
+
+function distanciaEntreDosPunteros() {
+  const [primero, segundo] = [...punteros.values()];
+  if (!primero || !segundo) {
+    return null;
+  }
+
+  return Math.hypot(primero.x - segundo.x, primero.y - segundo.y);
+}
+
+function alIniciarPuntero(evento) {
+  if (evento.pointerType === "mouse" && evento.button !== 0) {
+    return;
+  }
+
+  lienzo.setPointerCapture(evento.pointerId);
+  punteros.set(evento.pointerId, { x: evento.clientX, y: evento.clientY });
+  distanciaPellizco = distanciaEntreDosPunteros();
+}
+
+function alMoverPuntero(evento) {
+  const anterior = punteros.get(evento.pointerId);
+  if (!anterior) {
+    return;
+  }
+
+  punteros.set(evento.pointerId, { x: evento.clientX, y: evento.clientY });
+
+  if (punteros.size >= 2) {
+    const distanciaActual = distanciaEntreDosPunteros();
+    if (distanciaPellizco !== null && distanciaActual > 0) {
+      camara.r = limitar(camara.r * distanciaPellizco / distanciaActual, 3, 100);
+      actualizarValores();
+      programarDibujo();
+    }
+    distanciaPellizco = distanciaActual;
+    return;
+  }
+
+  camara.acimut = (camara.acimut + (evento.clientX - anterior.x) * 0.005) % (2 * Math.PI);
+  camara.inclinacion = limitar(
+    camara.inclinacion + (evento.clientY - anterior.y) * 0.005,
+    0,
+    Math.PI
+  );
+  actualizarValores();
+  programarDibujo();
+}
+
+function alTerminarPuntero(evento) {
+  punteros.delete(evento.pointerId);
+  distanciaPellizco = distanciaEntreDosPunteros();
+}
+
+function alUsarRueda(evento) {
+  evento.preventDefault();
+  camara.r = limitar(camara.r * Math.exp(evento.deltaY * 0.001), 3, 100);
+  actualizarValores();
+  programarDibujo();
+}
+
+async function iniciar() {
+  gl = lienzo.getContext("webgl2", { antialias: false, alpha: false });
+  if (!gl) {
+    throw new Error("Este navegador no ofrece WebGL2.");
+  }
+
+  const respuesta = await fetch("./shaders/prueba.frag");
+  if (!respuesta.ok) {
+    throw new Error(`No se pudo cargar prueba.frag (HTTP ${respuesta.status}).`);
+  }
+  const fuenteFragmento = await respuesta.text();
+  const fuenteVertice = `#version 300 es
+void main() {
+  vec2 posicion = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  gl_Position = vec4(posicion * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+  const shaderVertice = compilarShader(gl.VERTEX_SHADER, fuenteVertice);
+  const shaderFragmento = compilarShader(gl.FRAGMENT_SHADER, fuenteFragmento);
+  programa = gl.createProgram();
+  gl.attachShader(programa, shaderVertice);
+  gl.attachShader(programa, shaderFragmento);
+  gl.linkProgram(programa);
+
+  if (!gl.getProgramParameter(programa, gl.LINK_STATUS)) {
+    throw new Error(`Error al enlazar los shaders: ${gl.getProgramInfoLog(programa) || "sin detalles"}`);
+  }
+
+  gl.deleteShader(shaderVertice);
+  gl.deleteShader(shaderFragmento);
+  gl.bindVertexArray(gl.createVertexArray());
+  uniformes = {
+    resolucion: gl.getUniformLocation(programa, "u_resolucion"),
+    radio: gl.getUniformLocation(programa, "u_camara_r"),
+    inclinacion: gl.getUniformLocation(programa, "u_camara_inclinacion"),
+    acimut: gl.getUniformLocation(programa, "u_camara_acimut"),
+    fov: gl.getUniformLocation(programa, "u_fov")
+  };
+
+  lienzo.addEventListener("pointerdown", alIniciarPuntero);
+  lienzo.addEventListener("pointermove", alMoverPuntero);
+  lienzo.addEventListener("pointerup", alTerminarPuntero);
+  lienzo.addEventListener("pointercancel", alTerminarPuntero);
+  lienzo.addEventListener("wheel", alUsarRueda, { passive: false });
+  window.addEventListener("resize", ajustarResolucion, { passive: true });
+
+  actualizarValores();
+  ajustarResolucion();
+  programarDibujo();
+}
+
+iniciar().catch((error) => mostrarError(error.message));

@@ -26,7 +26,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | ID | Agente | Estado | Depende de | Ficheros | Aceptación |
 |---|---|---|---|---|---|
 | F04 | Claude Code | hecha | F02 | `fisica/04-camara.md` | Del píxel al rayo y vuelta a 3D |
-| T05 | Copilot | pendiente | T00 | `web/simulador.html`, `web/js/simulador.js`, `web/js/camara.js`, `web/js/camara.test.js`, `web/shaders/prueba.frag` | Ver especificación |
+| T05 | Copilot | en revisión | T00 | `web/simulador.html`, `web/js/simulador.js`, `web/js/camara.js`, `web/js/camara.test.js`, `web/shaders/prueba.frag` | Ver especificación |
 | T06 | Claude Code | pendiente | T05, F04, F05 | `web/shaders/rayo.frag` | Radios de la sombra y del anillo de `fisica/04` §4.5, con ±1 píxel |
 | T07 | OpenCode | pendiente | T06 | por concretar | Estrellas procedurales y rejilla opcional |
 | T08 | Copilot | pendiente | T06 | por concretar | Comparador CPU/GPU de 64 × 64 con tolerancia fijada por Claude Code |
@@ -70,3 +70,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 - **T00 (Claude Code):** creados el repositorio local y los ficheros comunes. En el plan, `fisica/05` y T12 pasan a la fase 1, y se corrigen el test de 4/b y el motivo del paso adaptativo. En `AGENTS.md`, el comando de tests de Node usa un patrón (con el directorio falla en Node 22) y se añade el entorno `.venv`, porque numpy no está instalado. Falta crear el repositorio en GitHub.
 - **F01, F02, F03, F05 (Claude Code):** escritas. El algoritmo de `fisica/05` está probado con un prototipo contra la integral elíptica exacta. El término de segundo orden de `fisica/03` se cita sin derivar, pero coincide con el cálculo numérico.
 - **F04 (Claude Code):** escrita y validada contra una integración 3D independiente. T06 ya solo espera a T05. En T06 hay que alejar la vista inicial: con r = 20 y fov 60° el anillo toca el borde.
+- **T05 (Copilot):** creada la vista WebGL2 a pantalla completa con cámara y controles de ratón y táctiles.
+  La imagen muestra únicamente la dirección de cada rayo; no se añadió sombra, curvatura ni física.
+  Se añadieron pruebas de ortonormalidad, orientación y dirección central; el comando de Node termina correctamente.
+  Dudas: ninguna; `u_camara_r` queda reservado para las fases posteriores.
