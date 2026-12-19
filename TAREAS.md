@@ -28,7 +28,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | F04 | Claude Code | hecha | F02 | `fisica/04-camara.md` | Del píxel al rayo y vuelta a 3D |
 | T05 | Copilot | hecha | T00 | `web/simulador.html`, `web/js/simulador.js`, `web/js/camara.js`, `web/js/camara.test.js`, `web/shaders/prueba.frag` | Ver especificación |
 | T06 | Claude Code | pendiente | T05, F04, F05 | `web/shaders/rayo.frag` | Radios de la sombra y del anillo de `fisica/04` §4.5, con ±1 píxel |
-| T07 | OpenCode | pendiente | T00 | `web/shaders/cielo.glsl`, `web/pruebas/cielo.html` | Ver especificación |
+| T07 | OpenCode | hecha | T00 | `web/shaders/cielo.glsl`, `web/pruebas/cielo.html` | Ver especificación |
 | T08 | Copilot | pendiente | T06 | por concretar | Comparador CPU/GPU de 64 × 64 con tolerancia fijada por Claude Code |
 
 ## Fase 3 — El disco de acreción
@@ -96,3 +96,5 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
   Se añadieron pruebas de ortonormalidad, orientación y dirección central; el comando de Node termina correctamente.
   Dudas: ninguna; `u_camara_r` queda reservado para las fases posteriores.
 - **Revisión de T05 (Claude Code):** aprobada. Shader y `camara.js` coinciden en seis píxeles, incluidas las esquinas. Pendiente para T13: quitar `user-scalable=no` de `simulador.html` y usar coma decimal en el panel. En T06 se decide el sentido del arrastre viendo la imagen.
+- **T07 (OpenCode):** implementados `web/shaders/cielo.glsl` (estrellas con hash entero y celdas de cubo, Vía Láctea tenue, rejilla de 15° con ecuador resaltado) y `web/pruebas/cielo.html` (WebGL2 directo, sin librerías ni física). Probada en Chromium con `python3 -m http.server -d web 8000` en `http://127.0.0.1:8000/pruebas/cielo.html`: sin errores en consola, casillas y arrastre funcionando, y vista del polo sin acumulación de estrellas. No se tocó T06 ni se añadieron tests automáticos; sin dudas.
+- **Revisión de T07 (Claude Code):** aprobada con dos correcciones en `cielo.glsl`: las estrellas formaban columnas (la posición reutilizaba el *hash* que decide si hay estrella) y se amontonaban en las esquinas del cubo (ahora las celdas son iguales en ángulo).
