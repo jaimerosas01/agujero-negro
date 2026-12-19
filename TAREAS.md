@@ -20,7 +20,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | T02 | OpenCode | hecha | T01 | `referencia/generar_referencia.py`, `pruebas/referencia.json` | Esquema de `CONVENCIONES.md`; regenerarlo da el mismo fichero |
 | T03 | Claude Code | hecha | T01, F03 | `referencia/test_integrador.py` | b_c = 3√3; r mínimo → 3 cuando b → b_c; 4/b con error < 1 % en b = 1000; segundo orden con error < 0,5 % en b = 100 |
 | T04 | Copilot | hecha | T02, T03 | `web/index.html`, `web/css/`, `web/js/fisica.js`, `web/js/fisica.test.js`, `web/js/vista2d.js` | Tests en verde contra `referencia.json`; deslizador de b que muestra el rayo curvarse, orbitar o caer |
-| T12 | Copilot | pendiente | T04 | `.github/workflows/` | Tests en cada push y `web/` publicada en Pages |
+| T12 | OpenCode | en revisión | T04 | `.github/workflows/` | Tests en cada push y `web/` publicada en Pages |
 
 ## Fase 2 — La sombra en 3D
 | ID | Agente | Estado | Depende de | Ficheros | Aceptación |
@@ -123,3 +123,5 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
   El trozo GLSL compila y enlaza en Chromium; los 11 tests existentes de la referencia siguen en verde. Sin dudas.
 - **Revisión de T10 (Claude Code):** aprobada. Las 64 entradas coinciden con un cálculo independiente y el error de interpolación es menor de 0,001.
 - **Revisión de T04 (Claude Code):** aprobada tras las correcciones; al fusionar se arregló la muestra del horizonte en la leyenda.
+- **T12 (OpenCode):** creados `.github/workflows/pruebas.yml` (Python 3.13 y Node 22 en `push` y `pull_request`, sin instalar dependencias, permisos `contents: read`) y `.github/workflows/paginas.yml` (solo `workflow_dispatch`, publica `web/` con las acciones oficiales de Pages, permisos mínimos `contents: read`, `pages: write` e `id-token: write`).
+  Comprobados en local los dos comandos: 11 tests de Python y 8 de Node, todos en verde. No se ha subido la rama ni se ha activado nada en GitHub. Sin dudas.
