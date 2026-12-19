@@ -85,7 +85,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 - **Aceptación:** sin costuras visibles entre caras del cubo ni acumulación en los polos; sin errores en la consola; fluido a pantalla completa.
 
 ### T08 — Comparador CPU/GPU (Copilot)
-- Antes de empezar, Claude Code añade `iniciarRayo` y `direccionCielo` a `web/js/fisica.js`.
+- `iniciarRayo` y `direccionCielo` ya están en `web/js/fisica.js`. Si `du0` es `null` (rayo casi radial), cae si `cosA > 0`; si no, `d = n`.
 - `web/pruebas/comparador.html` carga `rayo.frag` y, **solo en memoria**, sustituye `//@incluir cielo.glsl` por una `colorCielo` de relleno y la línea final de `colorSalida` por `colorSalida = vec4(d, float(fin));`. Si no encuentra alguna de las dos, muestra un error. Dibuja en una textura `RGBA32F` (`EXT_color_buffer_float`) de 64 × 64.
 - Para cada píxel calcula lo mismo en la CPU con `camara.js` y `fisica.js` (`hMax` por defecto), y compara si cae y la dirección `d`.
 - Vistas (r, inclinación, acimut, fov en radianes): (30; 1,4; 0; 1,05), (6; 0,3; 2; 1,8), (100; 1,57; 4; 1,05) y (3,5; 2,5; 1; 2,4).

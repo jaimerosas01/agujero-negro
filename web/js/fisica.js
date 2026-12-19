@@ -67,3 +67,26 @@ export function desviacion(b) {
     rMin: rayo.rMin
   };
 }
+
+// Estado inicial del rayo que sale de la camara hacia n (fisica/04, seccion 4.4).
+export function iniciarRayo(r, n, radial) {
+  const cosA = -(n[0] * radial[0] + n[1] * radial[1] + n[2] * radial[2]);
+  const p = n.map((componente, i) => componente + cosA * radial[i]);
+  const sinA = Math.hypot(...p);
+  const u0 = 1.0 / r;
+
+  // Rayo casi radial: el plano no esta definido y no hay nada que integrar.
+  if (sinA < 1e-4) {
+    return { u0, du0: null, e2: null, cosA, sinA };
+  }
+
+  const du0 = u0 * Math.sqrt(1.0 - 2.0 * u0) * cosA / sinA;
+  return { u0, du0, e2: p.map((componente) => componente / sinA), cosA, sinA };
+}
+
+// Punto del cielo que se ve cuando el rayo escapa en phiFinal.
+export function direccionCielo(phiFinal, radial, e2) {
+  const c = Math.cos(phiFinal);
+  const s = Math.sin(phiFinal);
+  return radial.map((componente, i) => c * componente + s * e2[i]);
+}
