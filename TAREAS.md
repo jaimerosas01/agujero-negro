@@ -36,9 +36,9 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 |---|---|---|---|---|---|
 | F06 | Claude Code | hecha | F04 | `fisica/06-disco.md` | ISCO, Ω y cruce con el disco |
 | F07 | Claude Code | hecha | F06 | `fisica/07-corrimiento.md` | Factor g e intensidad ∝ g⁴ |
-| T09 | Claude Code | pendiente | T10, F07 | `web/shaders/rayo.frag`, `web/js/simulador.js`, `web/simulador.html` | Todos los cruces con el disco y factor g |
+| T09 | Claude Code | hecha | T10, F07 | `web/shaders/rayo.frag`, `web/js/simulador.js`, `web/simulador.html` | Todos los cruces con el disco y factor g |
 | T10 | OpenCode | hecha | F07 | `referencia/generar_color.py`, `web/shaders/color.glsl` | Ver especificación |
-| T11 | Copilot | pendiente | T09 | por concretar | Interruptores de efectos e inclinación |
+| T11 | Copilot | pendiente | T09 | `web/simulador.html`, `web/js/simulador.js` | Ver especificación |
 
 ## Fase 4 — Pulido
 | ID | Agente | Estado | Depende de | Ficheros | Aceptación |
@@ -86,7 +86,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 
 ### T08 — Comparador CPU/GPU (Copilot)
 - `iniciarRayo` y `direccionCielo` ya están en `web/js/fisica.js`. Si `du0` es `null` (rayo casi radial), cae si `cosA > 0`; si no, `d = n`.
-- `web/pruebas/comparador.html` carga `rayo.frag` y, **solo en memoria**, sustituye `//@incluir cielo.glsl` por una `colorCielo` de relleno y la línea final de `colorSalida` por `colorSalida = vec4(d, float(fin));`. Si no encuentra alguna de las dos, muestra un error. Dibuja en una textura `RGBA32F` (`EXT_color_buffer_float`) de 64 × 64.
+- `web/pruebas/comparador.html` carga `rayo.frag` y, **solo en memoria**, sustituye `//@incluir cielo.glsl` por una `colorCielo` de relleno, `//@incluir color.glsl` por el contenido de `color.glsl` y la línea final de `colorSalida` por `colorSalida = vec4(d, float(fin));`. Si no encuentra alguna de las dos, muestra un error. Con `u_ver_disco` a falso. Dibuja en una textura `RGBA32F` (`EXT_color_buffer_float`) de 64 × 64.
 - Para cada píxel calcula lo mismo en la CPU con `camara.js` y `fisica.js` (`hMax` por defecto), y compara si cae y la dirección `d`.
 - Vistas (r, inclinación, acimut, fov en radianes): (30; 1,4; 0; 1,05), (6; 0,3; 2; 1,8), (100; 1,57; 4; 1,05) y (3,5; 2,5; 1; 2,4).
 - **Aceptación, por vista:** como mucho 2 píxeles en los que no coincida la captura; ningún píxel sin pasos; distancia entre direcciones < 1e-4 en el 99 % de los píxeles y < 1e-2 en todos. La página muestra las cifras y un veredicto claro.
@@ -97,6 +97,15 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 - `web/shaders/color.glsl`: un trozo de GLSL ES 3.00 sin `#version`, `precision`, `uniform` ni `main`, con la cabecera «generado por referencia/generar_color.py, no editar». Contiene la tabla como `const vec3 COLOR_TABLA[64]`, con 5 decimales, y `vec3 colorTemperatura(float kelvin)`, que limita la temperatura al rango e interpola linealmente en logaritmo entre las dos entradas vecinas.
 - El brillo y la exposición no van aquí: los aplica T09.
 - **Aceptación:** antes de interpolar, 6500 K da (1,042; 0,984; 1,035), 3000 K da (1,755; 0,849; 0,271) y 1000 K da (4,289; 0,123; 0), con ±0,003. Dos ejecuciones dan el mismo fichero.
+
+### T11 — Interfaz del simulador (Copilot)
+- Casillas nuevas: **Doppler** y **Corrimiento gravitatorio**, conectadas al objeto `efectos` de `simulador.js`. Se desactivan si el disco no se ve, salvo la de corrimiento gravitatorio, que también afecta al cielo.
+- Deslizadores de inclinación (0° a 180°, paso 1) y de distancia (3 a 100, en escala logarítmica), sincronizados con el arrastre, la rueda y el pellizco en los dos sentidos.
+- Deslizador de temperatura máxima del disco, de 2000 a 20 000 K, conectado a `disco.temperatura`.
+- El panel se puede plegar, y en el móvil empieza plegado para no tapar la imagen.
+- Enlace a la vista 2D (`./index.html`). Todo con etiquetas y manejable con teclado; coma decimal.
+- No se toca ningún shader. Se sigue dibujando solo cuando algo cambia.
+- **Aceptación:** al apagar el Doppler, los dos lados del disco brillan igual; arrastrar mueve el deslizador y mover el deslizador gira la vista.
 
 ## Notas
 - **T00 (Claude Code):** creados el repositorio local y los ficheros comunes. En el plan, `fisica/05` y T12 pasan a la fase 1, y se corrigen el test de 4/b y el motivo del paso adaptativo. En `AGENTS.md`, el comando de tests de Node usa un patrón (con el directorio falla en Node 22) y se añade el entorno `.venv`, porque numpy no está instalado.
@@ -123,3 +132,4 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
   El trozo GLSL compila y enlaza en Chromium; los 11 tests existentes de la referencia siguen en verde. Sin dudas.
 - **Revisión de T10 (Claude Code):** aprobada. Las 64 entradas coinciden con un cálculo independiente y el error de interpolación es menor de 0,001.
 - **Revisión de T04 (Claude Code):** aprobada tras las correcciones; al fusionar se arregló la muestra del horizonte en la leyenda.
+- **T09 (Claude Code):** disco opaco con todos los cruces, factor g, flujo y color en `rayo.frag`. Comparado con la CPU en cinco vistas de 128 × 128: ningún píxel discrepa, el radio del cruce difiere menos de 3·10⁻⁴ y g menos de 5·10⁻⁵ (relativos). Unos 8 ms por imagen a 2048 × 1536 en un Apple M3. Se añade un mapeo de tonos, 1 − exp(−color), y la vista inicial pasa a r = 40 para que quepa el disco. El arrastre va ahora al revés que en T05: arrastrar hacia abajo enseña el disco desde arriba. Los bordes del disco no llevan suavizado.
