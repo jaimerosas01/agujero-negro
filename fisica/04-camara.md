@@ -76,4 +76,4 @@ El camino completo, de `n` a `d`, se comparó con una integración en 3D que no 
 
 Con $H = 0{,}05$, un rayo a 0,001 radianes del borde de la sombra necesita unos 220 pasos. El máximo de 400 deja margen.
 
-**Pendiente:** un observador quieto cerca del agujero también ve el cielo más azul y brillante. Se trata en `07-corrimiento.md`; hasta entonces el cielo solo se deforma.
+Un observador quieto cerca del agujero también ve el cielo más brillante: véase `07-corrimiento.md` §7.6.
