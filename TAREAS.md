@@ -38,7 +38,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | F07 | Claude Code | hecha | F06 | `fisica/07-corrimiento.md` | Factor g e intensidad ∝ g⁴ |
 | T09 | Claude Code | hecha | T10, F07 | `web/shaders/rayo.frag`, `web/js/simulador.js`, `web/simulador.html` | Todos los cruces con el disco y factor g |
 | T10 | OpenCode | hecha | F07 | `referencia/generar_color.py`, `web/shaders/color.glsl` | Ver especificación |
-| T11 | Copilot | pendiente | T09 | `web/simulador.html`, `web/js/simulador.js` | Ver especificación |
+| T11 | Copilot | en revisión | T09 | `web/simulador.html`, `web/js/simulador.js` | Ver especificación |
 
 ## Fase 4 — Pulido
 | ID | Agente | Estado | Depende de | Ficheros | Aceptación |
@@ -141,3 +141,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
   Ninguna vista cumple las tolerancias; no se tocaron shader ni física ni se relajaron tolerancias. Investigar la discrepancia CPU/GPU.
 - **Revisión de T08 (Claude Code):** aprobada; 4 de 4 vistas cumplen. Los fallos de la nota de Copilot venían de la especificación, no del código: se comparaba la dirección también en los rayos capturados, donde no significa nada, y en la cuarta vista no escapaba ningún rayo. Corregidas ambas cosas y adaptado al shader con disco. Detecta cinco errores provocados a propósito en el shader.
 - **Revisión de T12 (Claude Code):** aprobada. Actualizadas las acciones a sus versiones vigentes. La primera ejecución en GitHub pasó entera.
+- **T11 (Copilot):** añadidas las casillas de Doppler y corrimiento gravitatorio, y los controles de inclinación, distancia logarítmica y temperatura.
+  Los deslizadores se sincronizan con los gestos de cámara; el panel se pliega y la vista 2D queda enlazada.
+  Probado en Chromium con el servidor local; al desactivar Doppler ambos lados del disco se ven iguales.
+  No se modificaron shaders ni física; dudas: ninguna.
