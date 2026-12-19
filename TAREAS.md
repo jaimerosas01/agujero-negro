@@ -28,7 +28,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | F04 | Claude Code | hecha | F02 | `fisica/04-camara.md` | Del píxel al rayo y vuelta a 3D |
 | T05 | Copilot | pendiente | T00 | `web/simulador.html`, `web/js/simulador.js`, `web/js/camara.js`, `web/js/camara.test.js`, `web/shaders/prueba.frag` | Ver especificación |
 | T06 | Claude Code | pendiente | T05, F04, F05 | `web/shaders/rayo.frag` | Radios de la sombra y del anillo de `fisica/04` §4.5, con ±1 píxel |
-| T07 | OpenCode | pendiente | T06 | por concretar | Estrellas procedurales y rejilla opcional |
+| T07 | OpenCode | pendiente | T00 | `web/shaders/cielo.glsl`, `web/pruebas/cielo.html` | Ver especificación |
 | T08 | Copilot | pendiente | T06 | por concretar | Comparador CPU/GPU de 64 × 64 con tolerancia fijada por Claude Code |
 
 ## Fase 3 — El disco de acreción
@@ -74,6 +74,15 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 - `prueba.frag`: calcula `n` como en `CONVENCIONES.md` y pinta `0.5 + 0.5*n`. **Nada de física**: ni sombra ni curvatura; eso es T06.
 - *Uniforms*: de momento solo `u_resolucion`, `u_camara_r`, `u_camara_inclinacion`, `u_camara_acimut` y `u_fov`.
 - **Aceptación:** tests en Node de que la base es ortonormal y derecha = adelante × arriba, también en i = 0; de que el centro de la imagen da `adelante`; y la página funciona con ratón y con táctil.
+
+### T07 — Cielo procedural (OpenCode)
+- `web/shaders/cielo.glsl`: un trozo de GLSL ES 3.00 **sin** `#version`, `precision`, `uniform` ni `main`, que T06 pegará dentro de `rayo.frag`. Define `vec3 colorCielo(vec3 d, bool verEstrellas, bool verRejilla)`: recibe una dirección unitaria en los ejes de `CONVENCIONES.md` y devuelve color RGB lineal. Las funciones auxiliares llevan el prefijo `cielo`.
+- **Estrellas:** dividir la esfera en celdas con las seis caras de un cubo, para que no se amontonen en los polos. Cada celda tiene como mucho una estrella, colocada lejos de sus bordes para no mirar las vecinas. Posición, brillo y color salen de un *hash* de enteros (`uint`), no de `fract(sin(...))`, que cambia según la GPU. Muchas débiles y pocas brillantes, con tonos de azulado a anaranjado. Perfil gaussiano de unos 0,001 radianes, medido como ángulo respecto a `d`.
+- **Fondo:** casi negro, con una banda tenue e inclinada tipo Vía Láctea.
+- **Rejilla:** meridianos y paralelos cada 15° respecto al eje z, de ancho angular constante, con el ecuador resaltado y un color distinto en cada hemisferio.
+- **Prohibido** usar `dFdx`, `dFdy` o `fwidth`: con la luz curvada, dos píxeles vecinos pueden mirar a sitios muy distintos. Tampoco texturas, imágenes ni tiempo: la misma `d` da siempre el mismo color.
+- `web/pruebas/cielo.html`: página autónoma de prueba que carga `../shaders/cielo.glsl` con `fetch` y lo muestra **sin curvatura**, con las fórmulas de píxel a dirección de `CONVENCIONES.md`. Arrastrar gira la vista, hay dos casillas (estrellas y rejilla), se aplica la corrección gamma 1/2,2 al final y los errores de compilación se ven en la página.
+- **Aceptación:** sin costuras visibles entre caras del cubo ni acumulación en los polos; sin errores en la consola; fluido a pantalla completa.
 
 ## Notas
 - **T00 (Claude Code):** creados el repositorio local y los ficheros comunes. En el plan, `fisica/05` y T12 pasan a la fase 1, y se corrigen el test de 4/b y el motivo del paso adaptativo. En `AGENTS.md`, el comando de tests de Node usa un patrón (con el directorio falla en Node 22) y se añade el entorno `.venv`, porque numpy no está instalado.
