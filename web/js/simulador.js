@@ -22,6 +22,12 @@ const EXPOSICION = 0.8;
 const RADIO_MIN = 3;
 const RADIO_MAX = 100;
 const VALOR_DISTANCIA_MAX = 1000;
+const ESCALA_MINIMA = 0.5;
+const PASO_ESCALA = 0.125;
+const TIEMPO_LENTO_MS = 40;
+const ESPERA_RESOLUCION_MS = 200;
+const PASO_ANGULAR_TECLADO = 2 * Math.PI / 180;
+const PASO_DISTANCIA_TECLADO = 0.05;
 const disco = { rInt: 6, rExt: 20, temperatura: 6500 };
 const efectos = { doppler: true, corrimientoGrav: true };
 
@@ -38,10 +44,23 @@ let programa;
 let uniformes;
 let dibujoPendiente = false;
 let temporizadorVista;
+let escalaResolucion = 1;
+let gestoActivo = false;
+let ultimoFotogramaGesto = null;
+let bucleMedicion = null;
+let dibujadoEnFotograma = false;
+let temporizadorResolucion;
+let fuentesShader = null;
+let contextoPerdido = false;
 
 function mostrarError(mensaje) {
   cajaError.textContent = mensaje;
   cajaError.hidden = false;
+}
+
+function ocultarError() {
+  cajaError.textContent = "";
+  cajaError.hidden = true;
 }
 
 function limitar(valor, minimo, maximo) {
@@ -113,7 +132,42 @@ function programarActualizacionVista() {
   }, 300);
 }
 
-function alCambiarVista() {
+// Mide el ritmo real de fotogramas, no el de los eventos: mover el dedo
+// despacio no significa que el dibujo vaya lento.
+function medirFotograma(ahora) {
+  const lento = ultimoFotogramaGesto !== null && ahora - ultimoFotogramaGesto > TIEMPO_LENTO_MS;
+  if (lento && dibujadoEnFotograma) {
+    escalaResolucion = Math.max(ESCALA_MINIMA, escalaResolucion - PASO_ESCALA);
+  }
+  dibujadoEnFotograma = false;
+  ultimoFotogramaGesto = ahora;
+  bucleMedicion = requestAnimationFrame(medirFotograma);
+}
+
+function empezarGesto() {
+  if (!gestoActivo) {
+    gestoActivo = true;
+    dibujadoEnFotograma = false;
+    bucleMedicion = requestAnimationFrame(medirFotograma);
+  }
+  window.clearTimeout(temporizadorResolucion);
+  temporizadorResolucion = window.setTimeout(alTerminarGesto, ESPERA_RESOLUCION_MS);
+}
+
+function alTerminarGesto() {
+  gestoActivo = false;
+  cancelAnimationFrame(bucleMedicion);
+  ultimoFotogramaGesto = null;
+  escalaResolucion = 1;
+  if (!contextoPerdido) {
+    programarDibujo();
+  }
+}
+
+function alCambiarVista(esGesto = false) {
+  if (esGesto === true) {
+    empezarGesto();
+  }
   programarDibujo();
   programarActualizacionVista();
 }
@@ -165,6 +219,12 @@ async function copiarEnlace() {
 
 function dibujar() {
   dibujoPendiente = false;
+  if (contextoPerdido || !gl || !programa) {
+    return;
+  }
+
+  dibujadoEnFotograma = true;
+  aplicarTamanoLienzo();
   gl.viewport(0, 0, lienzo.width, lienzo.height);
   gl.useProgram(programa);
   gl.uniform2f(uniformes.resolucion, lienzo.width, lienzo.height);
@@ -185,14 +245,22 @@ function dibujar() {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
-function ajustarResolucion() {
-  const escala = Math.min(window.devicePixelRatio || 1, 2);
+function aplicarTamanoLienzo() {
+  const escalaBase = Math.min(window.devicePixelRatio || 1, 2);
+  const escala = escalaBase * escalaResolucion;
   const ancho = Math.max(1, Math.round(lienzo.clientWidth * escala));
   const alto = Math.max(1, Math.round(lienzo.clientHeight * escala));
 
   if (lienzo.width !== ancho || lienzo.height !== alto) {
     lienzo.width = ancho;
     lienzo.height = alto;
+    return true;
+  }
+  return false;
+}
+
+function ajustarResolucion() {
+  if (aplicarTamanoLienzo()) {
     programarDibujo();
   }
 }
@@ -225,6 +293,7 @@ function alIniciarPuntero(evento) {
     return;
   }
 
+  lienzo.focus({ preventScroll: true });
   lienzo.setPointerCapture(evento.pointerId);
   punteros.set(evento.pointerId, { x: evento.clientX, y: evento.clientY });
   distanciaPellizco = distanciaEntreDosPunteros();
@@ -243,7 +312,7 @@ function alMoverPuntero(evento) {
     if (distanciaPellizco !== null && distanciaActual > 0) {
       camara.r = limitar(camara.r * distanciaPellizco / distanciaActual, RADIO_MIN, RADIO_MAX);
       actualizarValores();
-      alCambiarVista();
+      alCambiarVista(true);
     }
     distanciaPellizco = distanciaActual;
     return;
@@ -256,7 +325,7 @@ function alMoverPuntero(evento) {
     Math.PI
   );
   actualizarValores();
-  alCambiarVista();
+  alCambiarVista(true);
 }
 
 function alTerminarPuntero(evento) {
@@ -268,19 +337,71 @@ function alUsarRueda(evento) {
   evento.preventDefault();
   camara.r = limitar(camara.r * Math.exp(evento.deltaY * 0.001), RADIO_MIN, RADIO_MAX);
   actualizarValores();
-  alCambiarVista();
+  alCambiarVista(true);
 }
 
 function alCambiarDistancia() {
   camara.r = distanciaDeValor(deslizadorDistancia.value);
   actualizarValores();
-  alCambiarVista();
+  alCambiarVista(true);
 }
 
 function alCambiarInclinacion() {
   camara.inclinacion = Number(deslizadorInclinacion.value) * Math.PI / 180;
   actualizarValores();
-  alCambiarVista();
+  alCambiarVista(true);
+}
+
+function alPulsarTecla(evento) {
+  if (evento.ctrlKey || evento.metaKey || evento.altKey) {
+    return;
+  }
+
+  let cambio = false;
+
+  if (evento.key === "ArrowLeft") {
+    camara.acimut = (camara.acimut + PASO_ANGULAR_TECLADO) % (2 * Math.PI);
+    cambio = true;
+  } else if (evento.key === "ArrowRight") {
+    camara.acimut = (camara.acimut - PASO_ANGULAR_TECLADO) % (2 * Math.PI);
+    cambio = true;
+  } else if (evento.key === "ArrowUp") {
+    camara.inclinacion = limitar(
+      camara.inclinacion + PASO_ANGULAR_TECLADO,
+      0,
+      Math.PI
+    );
+    cambio = true;
+  } else if (evento.key === "ArrowDown") {
+    camara.inclinacion = limitar(
+      camara.inclinacion - PASO_ANGULAR_TECLADO,
+      0,
+      Math.PI
+    );
+    cambio = true;
+  } else if (evento.key === "+" || evento.key === "=") {
+    camara.r = limitar(
+      camara.r * (1 - PASO_DISTANCIA_TECLADO),
+      RADIO_MIN,
+      RADIO_MAX
+    );
+    cambio = true;
+  } else if (evento.key === "-" || evento.key === "_") {
+    camara.r = limitar(
+      camara.r * (1 + PASO_DISTANCIA_TECLADO),
+      RADIO_MIN,
+      RADIO_MAX
+    );
+    cambio = true;
+  }
+
+  if (!cambio) {
+    return;
+  }
+
+  evento.preventDefault();
+  actualizarValores();
+  alCambiarVista(true);
 }
 
 async function cargarTexto(ruta) {
@@ -291,41 +412,46 @@ async function cargarTexto(ruta) {
   return respuesta.text();
 }
 
-async function iniciar() {
-  panel.open = !window.matchMedia("(max-width: 40rem)").matches;
+async function prepararGL() {
   gl = lienzo.getContext("webgl2", { antialias: false, alpha: false });
   if (!gl) {
     throw new Error("Este navegador no ofrece WebGL2.");
   }
 
-  const [fuenteRayo, fuenteCielo, fuenteColor] = await Promise.all([
-    cargarTexto("./shaders/rayo.frag"),
-    cargarTexto("./shaders/cielo.glsl"),
-    cargarTexto("./shaders/color.glsl")
-  ]);
-  const fuenteFragmento = fuenteRayo
-    .replace("//@incluir cielo.glsl", () => fuenteCielo)
-    .replace("//@incluir color.glsl", () => fuenteColor);
-  const fuenteVertice = `#version 300 es
+  if (!fuentesShader) {
+    const [fuenteRayo, fuenteCielo, fuenteColor] = await Promise.all([
+      cargarTexto("./shaders/rayo.frag"),
+      cargarTexto("./shaders/cielo.glsl"),
+      cargarTexto("./shaders/color.glsl")
+    ]);
+    const fuenteFragmento = fuenteRayo
+      .replace("//@incluir cielo.glsl", () => fuenteCielo)
+      .replace("//@incluir color.glsl", () => fuenteColor);
+    const fuenteVertice = `#version 300 es
 void main() {
   vec2 posicion = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
   gl_Position = vec4(posicion * 2.0 - 1.0, 0.0, 1.0);
 }`;
+    fuentesShader = { vertice: fuenteVertice, fragmento: fuenteFragmento };
+  }
 
-  const shaderVertice = compilarShader(gl.VERTEX_SHADER, fuenteVertice);
-  const shaderFragmento = compilarShader(gl.FRAGMENT_SHADER, fuenteFragmento);
-  programa = gl.createProgram();
-  gl.attachShader(programa, shaderVertice);
-  gl.attachShader(programa, shaderFragmento);
-  gl.linkProgram(programa);
+  const shaderVertice = compilarShader(gl.VERTEX_SHADER, fuentesShader.vertice);
+  const shaderFragmento = compilarShader(gl.FRAGMENT_SHADER, fuentesShader.fragmento);
+  const nuevoPrograma = gl.createProgram();
+  gl.attachShader(nuevoPrograma, shaderVertice);
+  gl.attachShader(nuevoPrograma, shaderFragmento);
+  gl.linkProgram(nuevoPrograma);
 
-  if (!gl.getProgramParameter(programa, gl.LINK_STATUS)) {
-    throw new Error(`Error al enlazar los shaders: ${gl.getProgramInfoLog(programa) || "sin detalles"}`);
+  if (!gl.getProgramParameter(nuevoPrograma, gl.LINK_STATUS)) {
+    const detalle = gl.getProgramInfoLog(nuevoPrograma) || "sin detalles";
+    gl.deleteProgram(nuevoPrograma);
+    throw new Error(`Error al enlazar los shaders: ${detalle}`);
   }
 
   gl.deleteShader(shaderVertice);
   gl.deleteShader(shaderFragmento);
   gl.bindVertexArray(gl.createVertexArray());
+  programa = nuevoPrograma;
   uniformes = {
     resolucion: gl.getUniformLocation(programa, "u_resolucion"),
     radio: gl.getUniformLocation(programa, "u_camara_r"),
@@ -343,11 +469,33 @@ void main() {
     doppler: gl.getUniformLocation(programa, "u_doppler"),
     corrimientoGrav: gl.getUniformLocation(programa, "u_corrimiento_grav")
   };
+}
+
+async function iniciar() {
+  panel.open = !window.matchMedia("(max-width: 40rem)").matches;
+  await prepararGL();
+
+  lienzo.addEventListener("webglcontextlost", (evento) => {
+    evento.preventDefault();
+    contextoPerdido = true;
+    mostrarError("Se ha perdido el contexto de WebGL; se recuperará cuando el navegador lo permita.");
+  });
+  lienzo.addEventListener("webglcontextrestored", async () => {
+    contextoPerdido = false;
+    try {
+      await prepararGL();
+      ocultarError();
+      programarDibujo();
+    } catch (error) {
+      mostrarError(error.message);
+    }
+  });
 
   lienzo.addEventListener("pointerdown", alIniciarPuntero);
   lienzo.addEventListener("pointermove", alMoverPuntero);
   lienzo.addEventListener("pointerup", alTerminarPuntero);
   lienzo.addEventListener("pointercancel", alTerminarPuntero);
+  lienzo.addEventListener("keydown", alPulsarTecla);
   lienzo.addEventListener("wheel", alUsarRueda, { passive: false });
   window.addEventListener("resize", ajustarResolucion, { passive: true });
   casillaRejilla.addEventListener("change", alCambiarVista);
@@ -368,7 +516,7 @@ void main() {
   deslizadorDistancia.addEventListener("input", alCambiarDistancia);
   deslizadorTemperatura.addEventListener("input", () => {
     actualizarTemperatura();
-    alCambiarVista();
+    alCambiarVista(true);
   });
 
   document.getElementById("vista-inicial").addEventListener("click", () => aplicarPreset(40, 80));

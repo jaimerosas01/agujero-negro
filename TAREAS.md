@@ -43,9 +43,9 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 ## Fase 4 — Pulido
 | ID | Agente | Estado | Depende de | Ficheros | Aceptación |
 |---|---|---|---|---|---|
-| T13 | OpenCode | pendiente | T14 | `web/simulador.html`, `web/js/simulador.js` | Ver especificación |
+| T13 | OpenCode | hecha | T14 | `web/simulador.html`, `web/js/simulador.js` | Ver especificación |
 | T14 | Copilot | hecha | T11 | `web/js/vistas.js`, `web/js/vistas.test.js`, `web/js/simulador.js`, `web/simulador.html` | Ver especificación |
-| T15 | Claude Code | en curso | T13, T14 | `web/como-funciona.html`, `web/js/figura-rayos.js`; enlaces en `web/index.html` y `web/simulador.html` | Página «Cómo funciona» y revisión completa |
+| T15 | Claude Code | hecha | T13, T14 | `web/como-funciona.html`, `web/js/figura-rayos.js`; enlaces en `web/index.html` y `web/simulador.html` | Página «Cómo funciona» y revisión completa |
 
 ## Especificaciones
 
@@ -170,3 +170,8 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
   No se tocaron shaders ni `fisica.js`; dudas: ninguna.
 - **Revisión de T14 (Claude Code):** aprobada. Restaura vistas completas, parciales y absurdas; una ráfaga de 20 movimientos escribe la URL una sola vez y no añade entradas al historial. Al fusionar, los enlaces se redondean a dos decimales.
 - **T15 (Claude Code):** escrita la página «Cómo funciona», con una figura que calcula sus rayos con `fisica.js`, y enlazada desde la vista 2D y el simulador. Falta la revisión completa, que se hace cuando termine T13.
+- **T13 (OpenCode):** en `web/js/simulador.js` y `web/simulador.html`: baja la resolución interna por pasos de 0,125 hasta la mitad cuando un gesto va lento (más de 40 ms entre fotogramas) y 200 ms después redibuja una sola vez a resolución completa; añade aviso y recuperación del contexto WebGL, foco visible en el lienzo, flechas de 2° y `+`/`-` del 5 %, y panel opaco con contraste mínimo de 11,5:1.
+  Probado en Chromium real con `python3 -m http.server -d web 8000`: 14 tests de Node en verde; en reposo no dibuja nada y queda a resolución completa; Tab enfoca el lienzo con contorno visible; flechas, `+` y `-`, arrastre lento simulado, pérdida y recuperación del contexto y pellizco táctil a 390×844 funcionan; sin errores de JavaScript (solo el 404 de `favicon.ico`).
+  No probado en móvil físico ni con GPU móvil real (la lentitud se simuló retrasando `requestAnimationFrame`); el zoom táctil de la página fuera del lienzo solo se comprobó por el meta de viewport, sin dispositivo real.
+- **Revisión de T13 (Claude Code):** aprobada con una corrección. La lentitud se medía entre dibujos, así que las flechas o un arrastre pausado bajaban la imagen a la mitad de resolución en un equipo rápido. Ahora se mide el ritmo real de fotogramas durante el gesto. Además, el marco de foco sale solo con el teclado. Comprobados el pellizco, las teclas, la pérdida y recuperación del contexto y el reposo sin dibujos. Sin probar en un móvil lento.
+- **Revisión completa, T15 (Claude Code):** 11 tests de Python y 14 de JavaScript en verde; comparador con 4 de 4 vistas; `referencia.json` y `color.glsl` se regeneran idénticos; las páginas cargan sin errores. Se añade un icono a las tres páginas principales. Quedan abiertos el suavizado de los bordes del disco y la falta de un `README.md`.
