@@ -26,7 +26,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | ID | Agente | Estado | Depende de | Ficheros | Aceptación |
 |---|---|---|---|---|---|
 | F04 | Claude Code | hecha | F02 | `fisica/04-camara.md` | Del píxel al rayo y vuelta a 3D |
-| T05 | Copilot | pendiente | T00 | `web/simulador.html`, `web/js/simulador.js`, `web/js/camara.js`, `web/js/camara.test.js`, `web/shaders/prueba.frag` | Ver especificación |
+| T05 | Copilot | hecha | T00 | `web/simulador.html`, `web/js/simulador.js`, `web/js/camara.js`, `web/js/camara.test.js`, `web/shaders/prueba.frag` | Ver especificación |
 | T06 | Claude Code | pendiente | T05, F04, F05 | `web/shaders/rayo.frag` | Radios de la sombra y del anillo de `fisica/04` §4.5, con ±1 píxel |
 | T07 | OpenCode | pendiente | T00 | `web/shaders/cielo.glsl`, `web/pruebas/cielo.html` | Ver especificación |
 | T08 | Copilot | pendiente | T06 | por concretar | Comparador CPU/GPU de 64 × 64 con tolerancia fijada por Claude Code |
@@ -91,3 +91,8 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 - **T01, T02 (OpenCode):** implementados `integrador.py` (RK4 y parada de `fisica/05` al pie de la letra), `graficos.py` (genera `referencia/rayos.png`) y `generar_referencia.py` (escribe `pruebas/referencia.json`). Comprobados los valores de aceptación de T01 y que dos ejecuciones de T02 dan el mismo fichero byte a byte. No se añadieron tests (son T03) ni se tocó ninguna fórmula; sin dudas.
 - **Revisión de T01 y T02 (Claude Code):** aprobadas. Los 21 rayos de `referencia.json` coinciden con la solución exacta (error relativo máximo de la desviación, 7,9·10⁻⁸).
 - **T03 (Claude Code):** 11 tests en `referencia/test_integrador.py`. Comparan con b_c, r mínimo exacto, Δφ por cuadratura, la conservación de 1/b², el paso adaptativo y el contenido de `referencia.json`. Comprobado que fallan si se altera el integrador a propósito. Añadida la especificación de T04.
+- **T05 (Copilot):** creada la vista WebGL2 a pantalla completa con cámara y controles de ratón y táctiles.
+  La imagen muestra únicamente la dirección de cada rayo; no se añadió sombra, curvatura ni física.
+  Se añadieron pruebas de ortonormalidad, orientación y dirección central; el comando de Node termina correctamente.
+  Dudas: ninguna; `u_camara_r` queda reservado para las fases posteriores.
+- **Revisión de T05 (Claude Code):** aprobada. Shader y `camara.js` coinciden en seis píxeles, incluidas las esquinas. Pendiente para T13: quitar `user-scalable=no` de `simulador.html` y usar coma decimal en el panel. En T06 se decide el sentido del arrastre viendo la imagen.
