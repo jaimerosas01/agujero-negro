@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "rayos": [
+    {
+      "b": 0.01,
+      "cae": true,
+      "desviacion": null,
+      "r_min": null
+    },
+    {
+      "b": 0.5,
+      "cae": true,
+      "desviacion": null,
+      "r_min": null
+    },
+    {
+      "b": 1.0,
+      "cae": true,
+      "desviacion": null,
+      "r_min": null
+    },
+    {
+      "b": 2.0,
+      "cae": true,
+      "desviacion": null,
+      "r_min": null
+    },
+    {
+      "b": 3.0,
+      "cae": true,
+      "desviacion": null,
+      "r_min": null
+    },
+    {
+      "b": 4.0,
+      "cae": true,
+      "desviacion": null,
+      "r_min": null
+    },
+    {
+      "b": 5.0,
+      "cae": true,
+      "desviacion": null,
+      "r_min": null
+    },
+    {
+      "b": 5.19,
+      "cae": true,
+      "desviacion": null,
+      "r_min": null
+    },
+    {
+      "b": 5.2,
+      "cae": false,
+      "desviacion": 6.810371956571682,
+      "r_min": 3.0686558370782886
+    },
+    {
+      "b": 5.3,
+      "cae": false,
+      "desviacion": 3.5579380424596776,
+      "r_min": 3.403321311988803
+    },
+    {
+      "b": 5.5,
+      "cae": false,
+      "desviacion": 2.5530201823361613,
+      "r_min": 3.7667508808163612
+    },
+    {
+      "b": 6.0,
+      "cae": false,
+      "desviacion": 1.7193883100381937,
+      "r_min": 4.453363193811349
+    },
+    {
+      "b": 7.0,
+      "cae": false,
+      "desviacion": 1.1276391047205365,
+      "r_min": 5.617279912116333
+    },
+    {
+      "b": 8.0,
+      "cae": false,
+      "desviacion": 0.8587300179249775,
+      "r_min": 6.700523482266513
+    },
+    {
+      "b": 10.0,
+      "cae": false,
+      "desviacion": 0.5903957876050159,
+      "r_min": 8.78885066249969
+    },
+    {
+      "b": 15.0,
+      "cae": false,
+      "desviacion": 0.336365725620841,
+      "r_min": 13.877043782821355
+    },
+    {
+      "b": 20.0,
+      "cae": false,
+      "desviacion": 0.23613599477237335,
+      "r_min": 18.912985478471814
+    },
+    {
+      "b": 50.0,
+      "cae": false,
+      "desviacion": 0.085083450040921,
+      "r_min": 48.96828666569555
+    },
+    {
+      "b": 100.0,
+      "cae": false,
+      "desviacion": 0.041222539748459575,
+      "r_min": 98.98458637542956
+    },
+    {
+      "b": 300.0,
+      "cae": false,
+      "desviacion": 0.013465833510039271,
+      "r_min": 298.99495506311473
+    },
+    {
+      "b": 1000.0,
+      "cae": false,
+      "desviacion": 0.004011823791522318,
+      "r_min": 998.9984959868281
+    }
+  ]
+}

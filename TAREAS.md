@@ -16,8 +16,8 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | F02 | Claude Code | hecha | F01 | `fisica/02-orbita-luz.md` | u″ + u = 3u², r = 3 y b_c |
 | F03 | Claude Code | hecha | F02 | `fisica/03-desviacion.md` | Δφ ≈ 4/b y comparación con Newton |
 | F05 | Claude Code | hecha | F02 | `fisica/05-integracion.md` | RK4, paso, parada y error: especificación completa de T01 |
-| T01 | OpenCode | pendiente | F05 | `referencia/integrador.py`, `referencia/graficos.py` | Firmas de `CONVENCIONES.md`; abanico de rayos con b de 2 a 10 |
-| T02 | OpenCode | pendiente | T01 | `referencia/generar_referencia.py`, `pruebas/referencia.json` | Esquema de `CONVENCIONES.md`; regenerarlo da el mismo fichero |
+| T01 | OpenCode | en revisión | F05 | `referencia/integrador.py`, `referencia/graficos.py` | Firmas de `CONVENCIONES.md`; abanico de rayos con b de 2 a 10 |
+| T02 | OpenCode | en revisión | T01 | `referencia/generar_referencia.py`, `pruebas/referencia.json` | Esquema de `CONVENCIONES.md`; regenerarlo da el mismo fichero |
 | T03 | Claude Code | pendiente | T01, F03 | `referencia/test_integrador.py` | b_c = 3√3; r mínimo → 3 cuando b → b_c; 4/b con error < 1 % en b = 1000; segundo orden con error < 0,5 % en b = 100 |
 | T04 | Copilot | pendiente | T02, T03 | `web/index.html`, `web/css/`, `web/js/fisica.js`, `web/js/fisica.test.js`, `web/js/vista2d.js` | Tests en verde contra `referencia.json`; deslizador de b que muestra el rayo curvarse, orbitar o caer |
 | T12 | Copilot | pendiente | T04 | `.github/workflows/` | Tests en cada push y `web/` publicada en Pages |
@@ -69,3 +69,4 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 ## Notas
 - **T00 (Claude Code):** creados el repositorio local y los ficheros comunes. En el plan, `fisica/05` y T12 pasan a la fase 1, y se corrigen el test de 4/b y el motivo del paso adaptativo. En `AGENTS.md`, el comando de tests de Node usa un patrón (con el directorio falla en Node 22) y se añade el entorno `.venv`, porque numpy no está instalado. Falta crear el repositorio en GitHub.
 - **F01, F02, F03, F05 (Claude Code):** escritas. El algoritmo de `fisica/05` está probado con un prototipo contra la integral elíptica exacta. El término de segundo orden de `fisica/03` se cita sin derivar, pero coincide con el cálculo numérico. `F04` queda pendiente y solo bloquea T06.
+- **T01, T02 (OpenCode):** implementados `integrador.py` (RK4 y parada de `fisica/05` al pie de la letra), `graficos.py` (genera `referencia/rayos.png`) y `generar_referencia.py` (escribe `pruebas/referencia.json`). Comprobados los valores de aceptación de T01 y que dos ejecuciones de T02 dan el mismo fichero byte a byte. No se añadieron tests (son T03) ni se tocó ninguna fórmula; sin dudas.
