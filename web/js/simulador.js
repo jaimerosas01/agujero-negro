@@ -4,9 +4,21 @@ const cajaError = document.getElementById("error");
 const casillaCielo = document.getElementById("ver-cielo");
 const casillaRejilla = document.getElementById("ver-rejilla");
 const casillaDisco = document.getElementById("ver-disco");
+const casillaDoppler = document.getElementById("efecto-doppler");
+const casillaCorrimientoGrav = document.getElementById("efecto-gravitatorio");
+const panel = document.getElementById("panel");
+const deslizadorInclinacion = document.getElementById("inclinacion");
+const salidaInclinacion = document.getElementById("valor-inclinacion");
+const deslizadorDistancia = document.getElementById("distancia");
+const salidaDistancia = document.getElementById("valor-distancia");
+const deslizadorTemperatura = document.getElementById("temperatura");
+const salidaTemperatura = document.getElementById("valor-temperatura");
 
 const PASOS_MAX = 400;
 const EXPOSICION = 0.8;
+const RADIO_MIN = 3;
+const RADIO_MAX = 100;
+const VALOR_DISTANCIA_MAX = 1000;
 const disco = { rInt: 6, rExt: 20, temperatura: 6500 };
 const efectos = { doppler: true, corrimientoGrav: true };
 
@@ -35,7 +47,33 @@ function limitar(valor, minimo, maximo) {
 function actualizarValores() {
   const grados = camara.inclinacion * 180 / Math.PI;
   const texto = (valor) => valor.toFixed(1).replace(".", ",");
+
+  deslizadorInclinacion.value = Math.round(grados);
+  salidaInclinacion.textContent = `${deslizadorInclinacion.value}°`;
+  deslizadorDistancia.value = valorDeDistancia(camara.r);
+  deslizadorDistancia.setAttribute("aria-valuenow", camara.r.toFixed(1));
+  deslizadorDistancia.setAttribute("aria-valuetext", `${texto(camara.r)} masas`);
+  salidaDistancia.textContent = texto(camara.r);
   valores.textContent = `r = ${texto(camara.r)} · inclinación = ${texto(grados)}°`;
+}
+
+function actualizarTemperatura() {
+  disco.temperatura = Number(deslizadorTemperatura.value);
+  salidaTemperatura.textContent = `${new Intl.NumberFormat("es-ES").format(disco.temperatura)} K`;
+}
+
+function actualizarEstadoEfectos() {
+  casillaDoppler.disabled = !casillaDisco.checked;
+}
+
+function valorDeDistancia(radio) {
+  const proporcion = Math.log(radio / RADIO_MIN) / Math.log(RADIO_MAX / RADIO_MIN);
+  return Math.round(proporcion * VALOR_DISTANCIA_MAX);
+}
+
+function distanciaDeValor(valor) {
+  const proporcion = Number(valor) / VALOR_DISTANCIA_MAX;
+  return RADIO_MIN * Math.exp(proporcion * Math.log(RADIO_MAX / RADIO_MIN));
 }
 
 function programarDibujo() {
@@ -123,7 +161,7 @@ function alMoverPuntero(evento) {
   if (punteros.size >= 2) {
     const distanciaActual = distanciaEntreDosPunteros();
     if (distanciaPellizco !== null && distanciaActual > 0) {
-      camara.r = limitar(camara.r * distanciaPellizco / distanciaActual, 3, 100);
+      camara.r = limitar(camara.r * distanciaPellizco / distanciaActual, RADIO_MIN, RADIO_MAX);
       actualizarValores();
       programarDibujo();
     }
@@ -148,7 +186,19 @@ function alTerminarPuntero(evento) {
 
 function alUsarRueda(evento) {
   evento.preventDefault();
-  camara.r = limitar(camara.r * Math.exp(evento.deltaY * 0.001), 3, 100);
+  camara.r = limitar(camara.r * Math.exp(evento.deltaY * 0.001), RADIO_MIN, RADIO_MAX);
+  actualizarValores();
+  programarDibujo();
+}
+
+function alCambiarDistancia() {
+  camara.r = distanciaDeValor(deslizadorDistancia.value);
+  actualizarValores();
+  programarDibujo();
+}
+
+function alCambiarInclinacion() {
+  camara.inclinacion = Number(deslizadorInclinacion.value) * Math.PI / 180;
   actualizarValores();
   programarDibujo();
 }
@@ -162,6 +212,7 @@ async function cargarTexto(ruta) {
 }
 
 async function iniciar() {
+  panel.open = !window.matchMedia("(max-width: 40rem)").matches;
   gl = lienzo.getContext("webgl2", { antialias: false, alpha: false });
   if (!gl) {
     throw new Error("Este navegador no ofrece WebGL2.");
@@ -219,10 +270,31 @@ void main() {
   lienzo.addEventListener("pointercancel", alTerminarPuntero);
   lienzo.addEventListener("wheel", alUsarRueda, { passive: false });
   window.addEventListener("resize", ajustarResolucion, { passive: true });
-  casillaCielo.addEventListener("change", programarDibujo);
   casillaRejilla.addEventListener("change", programarDibujo);
-  casillaDisco.addEventListener("change", programarDibujo);
+  casillaDisco.addEventListener("change", () => {
+    actualizarEstadoEfectos();
+    programarDibujo();
+  });
+  casillaCielo.addEventListener("change", programarDibujo);
+  casillaDoppler.addEventListener("change", () => {
+    efectos.doppler = casillaDoppler.checked;
+    programarDibujo();
+  });
+  casillaCorrimientoGrav.addEventListener("change", () => {
+    efectos.corrimientoGrav = casillaCorrimientoGrav.checked;
+    programarDibujo();
+  });
+  deslizadorInclinacion.addEventListener("input", alCambiarInclinacion);
+  deslizadorDistancia.addEventListener("input", alCambiarDistancia);
+  deslizadorTemperatura.addEventListener("input", () => {
+    actualizarTemperatura();
+    programarDibujo();
+  });
 
+  efectos.doppler = casillaDoppler.checked;
+  efectos.corrimientoGrav = casillaCorrimientoGrav.checked;
+  actualizarEstadoEfectos();
+  actualizarTemperatura();
   actualizarValores();
   ajustarResolucion();
   programarDibujo();

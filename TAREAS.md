@@ -38,13 +38,13 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | F07 | Claude Code | hecha | F06 | `fisica/07-corrimiento.md` | Factor g e intensidad ∝ g⁴ |
 | T09 | Claude Code | hecha | T10, F07 | `web/shaders/rayo.frag`, `web/js/simulador.js`, `web/simulador.html` | Todos los cruces con el disco y factor g |
 | T10 | OpenCode | hecha | F07 | `referencia/generar_color.py`, `web/shaders/color.glsl` | Ver especificación |
-| T11 | Copilot | pendiente | T09 | `web/simulador.html`, `web/js/simulador.js` | Ver especificación |
+| T11 | Copilot | hecha | T09 | `web/simulador.html`, `web/js/simulador.js` | Ver especificación |
 
 ## Fase 4 — Pulido
 | ID | Agente | Estado | Depende de | Ficheros | Aceptación |
 |---|---|---|---|---|---|
-| T13 | OpenCode | pendiente | T10, T11 | por concretar | Rendimiento en móvil y controles accesibles |
-| T14 | Copilot | pendiente | T11 | por concretar | Vista guardada en la URL y vistas predefinidas |
+| T13 | OpenCode | pendiente | T14 | `web/simulador.html`, `web/js/simulador.js` | Ver especificación |
+| T14 | Copilot | pendiente | T11 | `web/js/vistas.js`, `web/js/vistas.test.js`, `web/js/simulador.js`, `web/simulador.html` | Ver especificación |
 | T15 | Claude Code | pendiente | T13, T14 | por concretar | Página «Cómo funciona» y revisión completa |
 
 ## Especificaciones
@@ -107,6 +107,24 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 - No se toca ningún shader. Se sigue dibujando solo cuando algo cambia.
 - **Aceptación:** al apagar el Doppler, los dos lados del disco brillan igual; arrastrar mueve el deslizador y mover el deslizador gira la vista.
 
+### T14 — Vista en la URL y vistas predefinidas (Copilot)
+- `vistas.js`, sin DOM: `escribirVista(estado)` devuelve el texto del fragmento de la URL y `leerVista(texto)` devuelve el estado. El estado son r, inclinación y acimut en grados, temperatura y las cinco casillas.
+- `leerVista` nunca falla: lo que falte o no sea un número finito toma el valor inicial, y lo que se salga de rango se limita (r de 3 a 100, inclinación de 0 a 180, temperatura de 2000 a 20 000). El acimut se reduce a [0, 360).
+- La URL se actualiza con `history.replaceState` cuando la vista lleva 300 ms sin cambiar, para no llenar el historial. Al abrir un enlace, o al cambiar el fragmento a mano, se aplica la vista y se sincronizan los controles.
+- Botones: «Inicial» (40; 80°), «Cenital» (40; 0°), «De canto» (40; 90°) y «Cerca» (3,5; 80°). Cambian solo r e inclinación.
+- Botón «Copiar enlace», con confirmación en texto y un mensaje si el navegador no lo permite.
+- **Aceptación:** tests de ida y vuelta, de valores absurdos y de límites; un enlace copiado abre la misma vista.
+
+### T13 — Rendimiento en móvil y accesibilidad (OpenCode)
+- Mientras se arrastra, se pellizca o se mueve un deslizador, si los dibujos van lentos, baja la resolución interna del lienzo por pasos hasta un mínimo de la mitad. 200 ms después de parar, se dibuja una vez a resolución completa.
+- La lentitud se mide con el tiempo entre fotogramas seguidos de un mismo gesto, no con el de `drawArrays`, que no espera a la GPU.
+- No se toca `PASOS_MAX` ni ningún shader: los pasos son física.
+- Si se pierde el contexto de WebGL, se avisa; si se recupera, se vuelve a crear todo y se dibuja.
+- El zoom de la página sigue permitido y el pellizco sobre el lienzo sigue cambiando la distancia.
+- El lienzo recibe el foco, que se ve, y responde a las flechas (2° por pulsación) y a `+` y `-` (distancia, un 5 %).
+- Contraste mínimo de 4,5 en los textos del panel, también sobre la parte más brillante del disco.
+- **Aceptación:** en reposo no se dibuja nada y la imagen está a resolución completa; todo se maneja con teclado.
+
 ## Notas
 - **T00 (Claude Code):** creados el repositorio local y los ficheros comunes. En el plan, `fisica/05` y T12 pasan a la fase 1, y se corrigen el test de 4/b y el motivo del paso adaptativo. En `AGENTS.md`, el comando de tests de Node usa un patrón (con el directorio falla en Node 22) y se añade el entorno `.venv`, porque numpy no está instalado.
 - **F01, F02, F03, F05 (Claude Code):** escritas. El algoritmo de `fisica/05` está probado con un prototipo contra la integral elíptica exacta. El término de segundo orden de `fisica/03` se cita sin derivar, pero coincide con el cálculo numérico.
@@ -141,3 +159,8 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
   Ninguna vista cumple las tolerancias; no se tocaron shader ni física ni se relajaron tolerancias. Investigar la discrepancia CPU/GPU.
 - **Revisión de T08 (Claude Code):** aprobada; 4 de 4 vistas cumplen. Los fallos de la nota de Copilot venían de la especificación, no del código: se comparaba la dirección también en los rayos capturados, donde no significa nada, y en la cuarta vista no escapaba ningún rayo. Corregidas ambas cosas y adaptado al shader con disco. Detecta cinco errores provocados a propósito en el shader.
 - **Revisión de T12 (Claude Code):** aprobada. Actualizadas las acciones a sus versiones vigentes. La primera ejecución en GitHub pasó entera.
+- **T11 (Copilot):** añadidas las casillas de Doppler y corrimiento gravitatorio, y los controles de inclinación, distancia logarítmica y temperatura.
+  Los deslizadores se sincronizan con los gestos de cámara; el panel se pliega y la vista 2D queda enlazada.
+  Probado en Chromium con el servidor local; al desactivar Doppler ambos lados del disco se ven iguales.
+  No se modificaron shaders ni física; dudas: ninguna.
+- **Revisión de T11 (Claude Code):** aprobada. Sin Doppler, los dos lados del disco coinciden píxel a píxel (diferencia máxima de 1 sobre 255); lo que queda de asimetría es la franja del fondo. Al fusionar, la casilla del corrimiento gravitatorio ya no se desactiva, porque siempre afecta al cielo; el panel recupera la flecha que indica que se pliega, y los efectos se leen de las casillas al arrancar.

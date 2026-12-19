@@ -42,32 +42,70 @@
       top: 1rem;
       left: 1rem;
       max-width: min(24rem, calc(100vw - 2rem));
+      max-height: calc(100vh - 2rem);
+      overflow: auto;
       padding: 0.8rem 1rem;
       border: 1px solid #ffffff24;
       border-radius: 0.6rem;
       background: #080b12d9;
       line-height: 1.45;
-      pointer-events: none;
     }
 
-    #panel h1 {
-      margin: 0 0 0.35rem;
+    #panel summary {
+      cursor: pointer;
+    }
+
+    .titulo {
+      display: inline-block;
       font-size: 1rem;
+      font-weight: 700;
     }
 
     #ayuda,
     #valores {
-      margin: 0;
+      margin: 0.5rem 0 0;
       color: #c3cbe0;
       font-size: 0.85rem;
     }
 
     #opciones {
-      display: flex;
-      gap: 1rem;
-      margin: 0.4rem 0 0;
+      display: grid;
+      gap: 0.65rem;
+      margin: 0.8rem 0 0;
       font-size: 0.85rem;
-      pointer-events: auto;
+    }
+
+    #opciones label,
+    .control label {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .control input[type="range"] {
+      display: block;
+      width: 100%;
+      margin: 0.25rem 0 0;
+    }
+
+    .control output {
+      color: #c3cbe0;
+      font-size: 0.85rem;
+    }
+
+    #enlace-2d {
+      display: inline-block;
+      margin-top: 0.9rem;
+      color: #a9c7ff;
+    }
+
+    @media (max-width: 40rem) {
+      #panel {
+        top: 0.5rem;
+        left: 0.5rem;
+        max-width: calc(100vw - 1rem);
+        max-height: calc(100vh - 1rem);
+      }
     }
 
     #error {
@@ -89,16 +127,35 @@
 </head>
 <body>
   <canvas id="lienzo" aria-label="Agujero negro visto desde la cámara"></canvas>
-  <aside id="panel" aria-live="polite">
-    <h1>Agujero negro de Schwarzschild</h1>
+  <details id="panel">
+    <summary><span class="titulo" role="heading" aria-level="1">Agujero negro de Schwarzschild</span></summary>
     <p id="ayuda">Arrastra para girar; usa la rueda o pellizca para cambiar la distancia.</p>
-    <p id="valores"></p>
-    <p id="opciones">
+    <p id="valores" aria-live="polite"></p>
+    <div id="opciones">
       <label><input id="ver-disco" type="checkbox" checked> Disco</label>
       <label><input id="ver-cielo" type="checkbox" checked> Estrellas</label>
       <label><input id="ver-rejilla" type="checkbox"> Rejilla del cielo</label>
-    </p>
-  </aside>
+      <label><input id="efecto-doppler" type="checkbox" checked> Doppler</label>
+      <label><input id="efecto-gravitatorio" type="checkbox" checked> Corrimiento gravitatorio</label>
+      <div class="control">
+        <label for="inclinacion">Inclinación de la cámara</label>
+        <input id="inclinacion" type="range" min="0" max="180" step="1" value="80">
+        <output id="valor-inclinacion" for="inclinacion">80°</output>
+      </div>
+      <div class="control">
+        <label for="distancia">Distancia de la cámara (3 a 100, escala logarítmica)</label>
+        <input id="distancia" type="range" min="0" max="1000" step="1" value="739"
+          aria-valuemin="3" aria-valuemax="100" aria-valuenow="40" aria-valuetext="40">
+        <output id="valor-distancia" for="distancia">40</output>
+      </div>
+      <div class="control">
+        <label for="temperatura">Temperatura máxima del disco</label>
+        <input id="temperatura" type="range" min="2000" max="20000" step="100" value="6500">
+        <output id="valor-temperatura" for="temperatura">6500 K</output>
+      </div>
+      <a id="enlace-2d" href="./index.html">Ver la vista 2D</a>
+    </div>
+  </details>
   <pre id="error" role="alert" hidden></pre>
   <script type="module" src="./js/simulador.js"></script>
 </body>
