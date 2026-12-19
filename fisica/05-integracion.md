@@ -39,12 +39,14 @@ En 1 y 3 se añade también el último punto: `(phi + h, u_n)` en la captura y `
 
 ## 5.4 Error medido
 
-Frente a la integral elíptica exacta y al $r_{\min}$ de `02-orbita-luz.md`, en doble precisión y con $b$ entre 5,1962 y 1000:
+Frente a la integral elíptica exacta y al $r_{\min}$ de `02-orbita-luz.md`, en doble precisión y con 75 valores de $b$ entre 5,1962 y 1000:
 
-| $H$ | Peor error relativo de $\Delta\varphi$ | Peor error absoluto de $r_{\min}$ |
-|---|---|---|
-| 0,05 | $7\cdot10^{-3}$ (en $b = 1000$; absoluto, $3\cdot10^{-5}$) | $3\cdot10^{-5}$ |
-| 0,01 | $7\cdot10^{-6}$ | $4\cdot10^{-8}$ |
-| 0,002 | $5\cdot10^{-9}$ | $10^{-12}$ |
+| $H$ | Peor error absoluto de $\Delta\varphi$ | Peor error relativo de $\Delta\varphi$ | Peor error absoluto de $r_{\min}$ |
+|---|---|---|---|
+| 0,05 | $7\cdot10^{-5}$ | $7\cdot10^{-3}$ | $1{,}4\cdot10^{-4}$ |
+| 0,01 | $3\cdot10^{-7}$ | $4\cdot10^{-5}$ | $6\cdot10^{-7}$ |
+| 0,002 | $2{,}4\cdot10^{-9}$ | $3{,}4\cdot10^{-7}$ | $7\cdot10^{-10}$ |
+
+El peor error relativo aparece con $b$ grande, porque ahí $\Delta\varphi$ es muy pequeño. Para la imagen cuenta el absoluto.
 
 El error en float32 se medirá con el comparador CPU/GPU. Los rayos casi críticos son los más delicados, porque los errores crecen como $e^{\varphi}$ cerca de $r = 3$.
