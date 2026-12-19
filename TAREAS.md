@@ -1,0 +1,71 @@
+# Tareas
+
+Estados: `pendiente` · `en curso` · `en revisión` · `hecha`. Una tarea solo empieza cuando está `hecha` todo aquello de lo que depende. La física (`F…`) la escribe y revisa Claude Code.
+
+Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en este fichero. La especificación detallada de las fases 2 a 4 la completa Claude Code antes de abrir cada fase.
+
+## Fase 0 — Cimientos
+| ID | Agente | Estado | Depende de | Ficheros | Aceptación |
+|---|---|---|---|---|---|
+| T00 | Claude Code | hecha | — | `PLAN.md`, `AGENTS.md`, `CLAUDE.md`, `CONVENCIONES.md`, `TAREAS.md`, `.gitignore` | Repositorio y ficheros comunes creados |
+| F01 | Claude Code | hecha | T00 | `fisica/01-metrica.md` | De la métrica a E y L |
+
+## Fase 1 — La luz en 2D
+| ID | Agente | Estado | Depende de | Ficheros | Aceptación |
+|---|---|---|---|---|---|
+| F02 | Claude Code | hecha | F01 | `fisica/02-orbita-luz.md` | u″ + u = 3u², r = 3 y b_c |
+| F03 | Claude Code | hecha | F02 | `fisica/03-desviacion.md` | Δφ ≈ 4/b y comparación con Newton |
+| F05 | Claude Code | hecha | F02 | `fisica/05-integracion.md` | RK4, paso, parada y error: especificación completa de T01 |
+| T01 | OpenCode | pendiente | F05 | `referencia/integrador.py`, `referencia/graficos.py` | Firmas de `CONVENCIONES.md`; abanico de rayos con b de 2 a 10 |
+| T02 | OpenCode | pendiente | T01 | `referencia/generar_referencia.py`, `pruebas/referencia.json` | Esquema de `CONVENCIONES.md`; regenerarlo da el mismo fichero |
+| T03 | Claude Code | pendiente | T01, F03 | `referencia/test_integrador.py` | b_c = 3√3; r mínimo → 3 cuando b → b_c; 4/b con error < 1 % en b = 1000; segundo orden con error < 0,5 % en b = 100 |
+| T04 | Copilot | pendiente | T02, T03 | `web/index.html`, `web/css/`, `web/js/fisica.js`, `web/js/fisica.test.js`, `web/js/vista2d.js` | Tests en verde contra `referencia.json`; deslizador de b que muestra el rayo curvarse, orbitar o caer |
+| T12 | Copilot | pendiente | T04 | `.github/workflows/` | Tests en cada push y `web/` publicada en Pages |
+
+## Fase 2 — La sombra en 3D
+| ID | Agente | Estado | Depende de | Ficheros | Aceptación |
+|---|---|---|---|---|---|
+| F04 | Claude Code | pendiente | F02 | `fisica/04-camara.md` | Del píxel al rayo y vuelta a 3D |
+| T05 | Copilot | pendiente | T00 | `web/simulador.html`, `web/js/simulador.js`, `web/js/camara.js`, `web/js/camara.test.js`, `web/shaders/prueba.frag` | Ver especificación |
+| T06 | Claude Code | pendiente | T05, F04, F05 | `web/shaders/rayo.frag` | Sombra del tamaño que predice b_c |
+| T07 | OpenCode | pendiente | T06 | por concretar | Estrellas procedurales y rejilla opcional |
+| T08 | Copilot | pendiente | T06 | por concretar | Comparador CPU/GPU de 64 × 64 con tolerancia fijada por Claude Code |
+
+## Fase 3 — El disco de acreción
+| ID | Agente | Estado | Depende de | Ficheros | Aceptación |
+|---|---|---|---|---|---|
+| F06 | Claude Code | pendiente | F04 | `fisica/06-disco.md` | ISCO, Ω y cruce con el disco |
+| F07 | Claude Code | pendiente | F06 | `fisica/07-corrimiento.md` | Factor g e intensidad ∝ g⁴ |
+| T09 | Claude Code | pendiente | T08, F07 | `web/shaders/rayo.frag` | Todos los cruces con el disco y factor g |
+| T10 | OpenCode | pendiente | T09 | por concretar | Tabla de color por temperatura y exposición |
+| T11 | Copilot | pendiente | T09 | por concretar | Interruptores de efectos e inclinación |
+
+## Fase 4 — Pulido
+| ID | Agente | Estado | Depende de | Ficheros | Aceptación |
+|---|---|---|---|---|---|
+| T13 | OpenCode | pendiente | T10, T11 | por concretar | Rendimiento en móvil y controles accesibles |
+| T14 | Copilot | pendiente | T11 | por concretar | Vista guardada en la URL y vistas predefinidas |
+| T15 | Claude Code | pendiente | T13, T14 | por concretar | Página «Cómo funciona» y revisión completa |
+
+## Especificaciones
+
+### T01 — Integrador de referencia (OpenCode)
+- `referencia/integrador.py`: las cuatro funciones de `CONVENCIONES.md` (sección «Firmas»), siguiendo `fisica/05-integracion.md` al pie de la letra. Solo biblioteca estándar, bucle claro, sin vectorizar. `trazar_rayo` y `desviacion` devuelven diccionarios con las claves de la tabla.
+- `referencia/graficos.py`: con matplotlib, dibuja rayos con b de 2 a 10 en pasos de 0,5 que llegan en paralelo desde un lado, el horizonte (r = 2) y la esfera de fotones (r = 3, discontinua). x = cos φ / u, y = sin φ / u, saltando los puntos con u = 0 y recortando a ±15. Guarda `referencia/rayos.png`.
+- **Aceptación:** `desviacion(10)` da 0,59039579 y r_min 8,78885066 (±1e-7); b = 5,19 cae y b = 5,2 escapa con desviación 6,81037196 (±1e-6).
+
+### T02 — Datos de referencia (OpenCode)
+- `referencia/generar_referencia.py` escribe `pruebas/referencia.json` con el esquema de `CONVENCIONES.md`, usando `desviacion(b)` con el paso por defecto.
+- Valores de b: 0.01, 0.5, 1, 2, 3, 4, 5, 5.19, 5.2, 5.3, 5.5, 6, 7, 8, 10, 15, 20, 50, 100, 300, 1000.
+- **Aceptación:** dos ejecuciones seguidas dan el mismo fichero.
+
+### T05 — Base de WebGL2 y cámara (Copilot)
+- `simulador.html` y `simulador.js`: *canvas* a pantalla completa, un triángulo o *quad* que la cubre, carga de shaders con `fetch`, errores de compilación visibles en la página, ajuste a la densidad de píxeles con máximo 2, y redibujado solo cuando algo cambia.
+- `camara.js`: funciones puras `baseCamara(inclinacion, acimut)` y `direccionPixel(px, py, ancho, alto, fov, base)` con las fórmulas de `CONVENCIONES.md`, y los controles: arrastrar gira, rueda o pellizco cambia `r`. Límites: r entre 3 y 100, inclinación entre 0 y π. Inicio: r = 20, inclinación 80°, acimut 0, fov 60°.
+- `prueba.frag`: calcula `n` como en `CONVENCIONES.md` y pinta `0.5 + 0.5*n`. **Nada de física**: ni sombra ni curvatura; eso es T06.
+- *Uniforms*: de momento solo `u_resolucion`, `u_camara_r`, `u_camara_inclinacion`, `u_camara_acimut` y `u_fov`.
+- **Aceptación:** tests en Node de que la base es ortonormal y derecha = adelante × arriba, también en i = 0; de que el centro de la imagen da `adelante`; y la página funciona con ratón y con táctil.
+
+## Notas
+- **T00 (Claude Code):** creados el repositorio local y los ficheros comunes. En el plan, `fisica/05` y T12 pasan a la fase 1, y se corrigen el test de 4/b y el motivo del paso adaptativo. En `AGENTS.md`, el comando de tests de Node usa un patrón (con el directorio falla en Node 22) y se añade el entorno `.venv`, porque numpy no está instalado. Falta crear el repositorio en GitHub.
+- **F01, F02, F03, F05 (Claude Code):** escritas. El algoritmo de `fisica/05` está probado con un prototipo contra la integral elíptica exacta. El término de segundo orden de `fisica/03` se cita sin derivar, pero coincide con el cálculo numérico. `F04` queda pendiente y solo bloquea T06.
