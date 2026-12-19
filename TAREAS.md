@@ -44,7 +44,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | ID | Agente | Estado | Depende de | Ficheros | Aceptación |
 |---|---|---|---|---|---|
 | T13 | OpenCode | pendiente | T14 | `web/simulador.html`, `web/js/simulador.js` | Ver especificación |
-| T14 | Copilot | pendiente | T11 | `web/js/vistas.js`, `web/js/vistas.test.js`, `web/js/simulador.js`, `web/simulador.html` | Ver especificación |
+| T14 | Copilot | hecha | T11 | `web/js/vistas.js`, `web/js/vistas.test.js`, `web/js/simulador.js`, `web/simulador.html` | Ver especificación |
 | T15 | Claude Code | pendiente | T13, T14 | por concretar | Página «Cómo funciona» y revisión completa |
 
 ## Especificaciones
@@ -164,3 +164,8 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
   Probado en Chromium con el servidor local; al desactivar Doppler ambos lados del disco se ven iguales.
   No se modificaron shaders ni física; dudas: ninguna.
 - **Revisión de T11 (Claude Code):** aprobada. Sin Doppler, los dos lados del disco coinciden píxel a píxel (diferencia máxima de 1 sobre 255); lo que queda de asimetría es la franja del fondo. Al fusionar, la casilla del corrimiento gravitatorio ya no se desactiva, porque siempre afecta al cielo; el panel recupera la flecha que indica que se pliega, y los efectos se leen de las casillas al arrancar.
+- **T14 (Copilot):** añadidas vistas guardadas en el fragmento URL, con restauración de controles y actualización tras 300 ms sin cambios.
+  Incluye las cuatro vistas predefinidas y el botón para copiar un enlace con confirmación o error accesible.
+  Verificados los límites y la ida y vuelta en tests; probada la restauración, los presets y copiar enlace en Chromium local.
+  No se tocaron shaders ni `fisica.js`; dudas: ninguna.
+- **Revisión de T14 (Claude Code):** aprobada. Restaura vistas completas, parciales y absurdas; una ráfaga de 20 movimientos escribe la URL una sola vez y no añade entradas al historial. Al fusionar, los enlaces se redondean a dos decimales.

@@ -93,6 +93,20 @@
       font-size: 0.85rem;
     }
 
+    #vistas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.8rem;
+    }
+
+    #mensaje-enlace {
+      min-height: 1.2em;
+      margin: 0.4rem 0 0;
+      color: #c3cbe0;
+      font-size: 0.85rem;
+    }
+
     #enlace-2d {
       display: inline-block;
       margin-top: 0.9rem;
@@ -153,6 +167,14 @@
         <input id="temperatura" type="range" min="2000" max="20000" step="100" value="6500">
         <output id="valor-temperatura" for="temperatura">6500 K</output>
       </div>
+      <div id="vistas" role="group" aria-label="Vistas predefinidas">
+        <button id="vista-inicial" type="button">Inicial</button>
+        <button id="vista-cenital" type="button">Cenital</button>
+        <button id="vista-de-canto" type="button">De canto</button>
+        <button id="vista-cerca" type="button">Cerca</button>
+      </div>
+      <button id="copiar-enlace" type="button">Copiar enlace</button>
+      <p id="mensaje-enlace" role="status" aria-live="polite"></p>
       <a id="enlace-2d" href="./index.html">Ver la vista 2D</a>
     </div>
   </details>

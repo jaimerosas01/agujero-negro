@@ -1,3 +1,5 @@
+import { escribirVista, leerVista } from "./vistas.js";
+
 const lienzo = document.getElementById("lienzo");
 const valores = document.getElementById("valores");
 const cajaError = document.getElementById("error");
@@ -13,6 +15,7 @@ const deslizadorDistancia = document.getElementById("distancia");
 const salidaDistancia = document.getElementById("valor-distancia");
 const deslizadorTemperatura = document.getElementById("temperatura");
 const salidaTemperatura = document.getElementById("valor-temperatura");
+const mensajeEnlace = document.getElementById("mensaje-enlace");
 
 const PASOS_MAX = 400;
 const EXPOSICION = 0.8;
@@ -34,6 +37,7 @@ let gl;
 let programa;
 let uniformes;
 let dibujoPendiente = false;
+let temporizadorVista;
 
 function mostrarError(mensaje) {
   cajaError.textContent = mensaje;
@@ -80,6 +84,82 @@ function programarDibujo() {
   if (!dibujoPendiente) {
     dibujoPendiente = true;
     requestAnimationFrame(dibujar);
+  }
+}
+
+function estadoVista() {
+  return {
+    r: camara.r,
+    inclinacion: camara.inclinacion * 180 / Math.PI,
+    acimut: camara.acimut * 180 / Math.PI,
+    temperatura: disco.temperatura,
+    cielo: casillaCielo.checked,
+    rejilla: casillaRejilla.checked,
+    disco: casillaDisco.checked,
+    doppler: casillaDoppler.checked,
+    corrimientoGrav: casillaCorrimientoGrav.checked
+  };
+}
+
+function programarActualizacionVista() {
+  window.clearTimeout(temporizadorVista);
+  temporizadorVista = window.setTimeout(() => {
+    const fragmento = escribirVista(estadoVista());
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}${window.location.search}#${fragmento}`
+    );
+  }, 300);
+}
+
+function alCambiarVista() {
+  programarDibujo();
+  programarActualizacionVista();
+}
+
+function aplicarVista(vista, actualizarUrl = true) {
+  camara.r = vista.r;
+  camara.inclinacion = vista.inclinacion * Math.PI / 180;
+  camara.acimut = vista.acimut * Math.PI / 180;
+  deslizadorTemperatura.value = vista.temperatura;
+  casillaCielo.checked = vista.cielo;
+  casillaRejilla.checked = vista.rejilla;
+  casillaDisco.checked = vista.disco;
+  casillaDoppler.checked = vista.doppler;
+  casillaCorrimientoGrav.checked = vista.corrimientoGrav;
+  efectos.doppler = vista.doppler;
+  efectos.corrimientoGrav = vista.corrimientoGrav;
+  actualizarTemperatura();
+  actualizarEstadoEfectos();
+  actualizarValores();
+  if (actualizarUrl) {
+    alCambiarVista();
+  } else {
+    programarDibujo();
+  }
+}
+
+function aplicarPreset(radio, inclinacion) {
+  camara.r = radio;
+  camara.inclinacion = inclinacion * Math.PI / 180;
+  actualizarValores();
+  alCambiarVista();
+}
+
+async function copiarEnlace() {
+  const url = new URL(window.location.href);
+  url.hash = escribirVista(estadoVista());
+  if (!navigator.clipboard?.writeText) {
+    mensajeEnlace.textContent = "Este navegador no permite copiar el enlace.";
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(url.href);
+    mensajeEnlace.textContent = "Enlace copiado.";
+  } catch {
+    mensajeEnlace.textContent = "No se pudo copiar el enlace en este navegador.";
   }
 }
 
@@ -163,7 +243,7 @@ function alMoverPuntero(evento) {
     if (distanciaPellizco !== null && distanciaActual > 0) {
       camara.r = limitar(camara.r * distanciaPellizco / distanciaActual, RADIO_MIN, RADIO_MAX);
       actualizarValores();
-      programarDibujo();
+      alCambiarVista();
     }
     distanciaPellizco = distanciaActual;
     return;
@@ -176,7 +256,7 @@ function alMoverPuntero(evento) {
     Math.PI
   );
   actualizarValores();
-  programarDibujo();
+  alCambiarVista();
 }
 
 function alTerminarPuntero(evento) {
@@ -188,19 +268,19 @@ function alUsarRueda(evento) {
   evento.preventDefault();
   camara.r = limitar(camara.r * Math.exp(evento.deltaY * 0.001), RADIO_MIN, RADIO_MAX);
   actualizarValores();
-  programarDibujo();
+  alCambiarVista();
 }
 
 function alCambiarDistancia() {
   camara.r = distanciaDeValor(deslizadorDistancia.value);
   actualizarValores();
-  programarDibujo();
+  alCambiarVista();
 }
 
 function alCambiarInclinacion() {
   camara.inclinacion = Number(deslizadorInclinacion.value) * Math.PI / 180;
   actualizarValores();
-  programarDibujo();
+  alCambiarVista();
 }
 
 async function cargarTexto(ruta) {
@@ -270,29 +350,37 @@ void main() {
   lienzo.addEventListener("pointercancel", alTerminarPuntero);
   lienzo.addEventListener("wheel", alUsarRueda, { passive: false });
   window.addEventListener("resize", ajustarResolucion, { passive: true });
-  casillaRejilla.addEventListener("change", programarDibujo);
+  casillaRejilla.addEventListener("change", alCambiarVista);
   casillaDisco.addEventListener("change", () => {
     actualizarEstadoEfectos();
-    programarDibujo();
+    alCambiarVista();
   });
-  casillaCielo.addEventListener("change", programarDibujo);
+  casillaCielo.addEventListener("change", alCambiarVista);
   casillaDoppler.addEventListener("change", () => {
     efectos.doppler = casillaDoppler.checked;
-    programarDibujo();
+    alCambiarVista();
   });
   casillaCorrimientoGrav.addEventListener("change", () => {
     efectos.corrimientoGrav = casillaCorrimientoGrav.checked;
-    programarDibujo();
+    alCambiarVista();
   });
   deslizadorInclinacion.addEventListener("input", alCambiarInclinacion);
   deslizadorDistancia.addEventListener("input", alCambiarDistancia);
   deslizadorTemperatura.addEventListener("input", () => {
     actualizarTemperatura();
-    programarDibujo();
+    alCambiarVista();
   });
+
+  document.getElementById("vista-inicial").addEventListener("click", () => aplicarPreset(40, 80));
+  document.getElementById("vista-cenital").addEventListener("click", () => aplicarPreset(40, 0));
+  document.getElementById("vista-de-canto").addEventListener("click", () => aplicarPreset(40, 90));
+  document.getElementById("vista-cerca").addEventListener("click", () => aplicarPreset(3.5, 80));
+  document.getElementById("copiar-enlace").addEventListener("click", copiarEnlace);
+  window.addEventListener("hashchange", () => aplicarVista(leerVista(window.location.hash)));
 
   efectos.doppler = casillaDoppler.checked;
   efectos.corrimientoGrav = casillaCorrimientoGrav.checked;
+  aplicarVista(leerVista(window.location.hash), false);
   actualizarEstadoEfectos();
   actualizarTemperatura();
   actualizarValores();
