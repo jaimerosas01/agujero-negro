@@ -37,7 +37,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | F06 | Claude Code | hecha | F04 | `fisica/06-disco.md` | ISCO, Ω y cruce con el disco |
 | F07 | Claude Code | hecha | F06 | `fisica/07-corrimiento.md` | Factor g e intensidad ∝ g⁴ |
 | T09 | Claude Code | pendiente | T10, F07 | `web/shaders/rayo.frag`, `web/js/simulador.js`, `web/simulador.html` | Todos los cruces con el disco y factor g |
-| T10 | OpenCode | pendiente | F07 | `referencia/generar_color.py`, `web/shaders/color.glsl` | Ver especificación |
+| T10 | OpenCode | en revisión | F07 | `referencia/generar_color.py`, `web/shaders/color.glsl` | Ver especificación |
 | T11 | Copilot | pendiente | T09 | por concretar | Interruptores de efectos e inclinación |
 
 ## Fase 4 — Pulido
@@ -114,3 +114,6 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 - **Revisión de T07 (Claude Code):** aprobada con dos correcciones en `cielo.glsl`: las estrellas formaban columnas (la posición reutilizaba el *hash* que decide si hay estrella) y se amontonaban en las esquinas del cubo (ahora las celdas son iguales en ángulo).
 - **T06 (Claude Code):** `rayo.frag` con la sombra, el cielo curvado y la rejilla. En imágenes de 2001 píxeles, los radios de la sombra y del anillo salen a menos de 0,2 píxeles de la teoría para r = 6, 10, 20 y 50. Frente al cálculo en doble precisión coinciden todas las capturas, y la dirección difiere como mucho 2·10⁻⁴. A 2048 × 1536 tarda 3-11 ms por imagen en un Apple M3. Vista inicial alejada a r = 30. Corregidos también el zoom bloqueado y la coma decimal de T05. Se mantiene el sentido del arrastre (el cielo sigue al dedo); revisarlo con el disco en T09. Cerca de la sombra las estrellas y la rejilla salen punteadas, porque son más finas que un píxel: es falta de suavizado, no un error de física.
 - **F06, F07 (Claude Code):** escritas. Cruces con el disco, factor g (con su signo) y flujo validados con cálculos independientes. T10 ya no espera a T09: va antes, porque solo necesita la fórmula del color. T09 tampoco espera a T08.
+- **T10 (OpenCode):** implementados `referencia/generar_color.py` (fórmulas de `fisica/07` §7.5 con solo biblioteca estándar) y `web/shaders/color.glsl` (tabla de 64 temperaturas en logaritmo entre 1000 y 40000 K e interpolación logarítmica).
+  Comprobados los valores directos: 6500 K (1,042; 0,984; 1,035), 3000 K (1,755; 0,849; 0,271) y 1000 K (4,289; 0,123; 0), todos dentro de ±0,003; dos ejecuciones dan el mismo fichero.
+  El trozo GLSL compila y enlaza en Chromium; los 11 tests existentes de la referencia siguen en verde. Sin dudas.
