@@ -19,7 +19,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | T01 | OpenCode | hecha | F05 | `referencia/integrador.py`, `referencia/graficos.py` | Firmas de `CONVENCIONES.md`; abanico de rayos con b de 2 a 10 |
 | T02 | OpenCode | hecha | T01 | `referencia/generar_referencia.py`, `pruebas/referencia.json` | Esquema de `CONVENCIONES.md`; regenerarlo da el mismo fichero |
 | T03 | Claude Code | hecha | T01, F03 | `referencia/test_integrador.py` | b_c = 3√3; r mínimo → 3 cuando b → b_c; 4/b con error < 1 % en b = 1000; segundo orden con error < 0,5 % en b = 100 |
-| T04 | Copilot | pendiente | T02, T03 | `web/index.html`, `web/css/`, `web/js/fisica.js`, `web/js/fisica.test.js`, `web/js/vista2d.js` | Tests en verde contra `referencia.json`; deslizador de b que muestra el rayo curvarse, orbitar o caer |
+| T04 | Copilot | hecha | T02, T03 | `web/index.html`, `web/css/`, `web/js/fisica.js`, `web/js/fisica.test.js`, `web/js/vista2d.js` | Tests en verde contra `referencia.json`; deslizador de b que muestra el rayo curvarse, orbitar o caer |
 | T12 | Copilot | pendiente | T04 | `.github/workflows/` | Tests en cada push y `web/` publicada en Pages |
 
 ## Fase 2 — La sombra en 3D
@@ -109,6 +109,10 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
   La imagen muestra únicamente la dirección de cada rayo; no se añadió sombra, curvatura ni física.
   Se añadieron pruebas de ortonormalidad, orientación y dirección central; el comando de Node termina correctamente.
   Dudas: ninguna; `u_camara_r` queda reservado para las fases posteriores.
+- **T04 (Copilot):** integrador JavaScript contrastado con los 21 rayos de referencia; ecuaciones sin cambios.
+  Vista 2D con deslizador de b entre 0,5 y 12 y botón para b = 5,197.
+  Resultado en grados y radio mínimo; horizonte negro con borde claro.
+  Dudas: ninguna.
 - **Revisión de T05 (Claude Code):** aprobada. Shader y `camara.js` coinciden en seis píxeles, incluidas las esquinas. Pendiente para T13: quitar `user-scalable=no` de `simulador.html` y usar coma decimal en el panel. En T06 se decide el sentido del arrastre viendo la imagen.
 - **T07 (OpenCode):** implementados `web/shaders/cielo.glsl` (estrellas con hash entero y celdas de cubo, Vía Láctea tenue, rejilla de 15° con ecuador resaltado) y `web/pruebas/cielo.html` (WebGL2 directo, sin librerías ni física). Probada en Chromium con `python3 -m http.server -d web 8000` en `http://127.0.0.1:8000/pruebas/cielo.html`: sin errores en consola, casillas y arrastre funcionando, y vista del polo sin acumulación de estrellas. No se tocó T06 ni se añadieron tests automáticos; sin dudas.
 - **Revisión de T07 (Claude Code):** aprobada con dos correcciones en `cielo.glsl`: las estrellas formaban columnas (la posición reutilizaba el *hash* que decide si hay estrella) y se amontonaban en las esquinas del cubo (ahora las celdas son iguales en ángulo).
@@ -118,3 +122,4 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
   Comprobados los valores directos: 6500 K (1,042; 0,984; 1,035), 3000 K (1,755; 0,849; 0,271) y 1000 K (4,289; 0,123; 0), todos dentro de ±0,003; dos ejecuciones dan el mismo fichero.
   El trozo GLSL compila y enlaza en Chromium; los 11 tests existentes de la referencia siguen en verde. Sin dudas.
 - **Revisión de T10 (Claude Code):** aprobada. Las 64 entradas coinciden con un cálculo independiente y el error de interpolación es menor de 0,001.
+- **Revisión de T04 (Claude Code):** aprobada tras las correcciones; al fusionar se arregló la muestra del horizonte en la leyenda.

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b12">
+  <title>Rayos de luz en un agujero negro</title>
+  <link rel="stylesheet" href="./css/estilo.css">
+</head>
+<body>
+  <main class="aplicacion">
+    <header class="encabezado">
+      <h1>Rayos de luz en un agujero negro</h1>
+      <p>Geometría de Schwarzschild · unidades G = c = M = 1</p>
+    </header>
+    <section class="grafico" aria-label="Vista bidimensional del rayo">
+      <canvas id="lienzo" aria-label="Rayo de luz alrededor del agujero negro"></canvas>
+    </section>
+    <section class="controles">
+      <label for="impacto">Parámetro de impacto b: <output id="valor-impacto"></output></label>
+      <input id="impacto" type="range" min="0.5" max="12" step="0.01" value="8" aria-describedby="ayuda">
+      <button id="orbita" type="button" aria-pressed="false">b = 5,197 · órbita cercana</button>
+      <p id="ayuda">Arrastra el deslizador para curvar el rayo, hacerlo orbitar o ver cómo cae.</p>
+      <p id="estado" aria-live="polite"></p>
+      <p class="leyenda"><span class="muestra esfera"></span> Esfera de fotones (r = 3)
+        <span class="muestra horizonte"></span> Horizonte (r = 2)</p>
+    </section>
+  </main>
+  <script type="module" src="./js/vista2d.js"></script>
+</body>
+</html>
