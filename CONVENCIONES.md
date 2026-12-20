@@ -75,12 +75,12 @@ Cámara (`fisica/04`), solo en JS y GLSL:
 | `iniciarRayo(r, n, radial)` | `web/js/fisica.js` | `u0`, `du0`, `e2`, `cosA`, `sinA` |
 | `direccionCielo(phiFinal, radial, e2)` | `web/js/fisica.js` | `d` |
 
-Disco (`fisica/06`, `fisica/07` y `fisica/08`), solo en GLSL:
+Disco (`fisica/06`, `fisica/07`, `fisica/08` y `fisica/10`), solo en GLSL:
 
 | Función | Fichero | Devuelve |
 |---|---|---|
-| `float flujoDisco(float r)` | `web/shaders/rayo.frag` | F(r)/F_max |
-| `float factorG(float r, float giro)` | `web/shaders/rayo.frag` | g, según los interruptores |
+| `float temperaturaGas(float r)` | `web/shaders/disco.glsl` | T/T_max, de la tabla de `kerr.js` |
+| `float factorG(float r, float xi)` | `web/shaders/rayo.frag` | g, según los interruptores |
 | `vec3 colorTemperatura(float kelvin)` | `web/shaders/color.glsl` | RGB lineal con luminancia 1 |
 
 Agujero en rotación (`fisica/09`). `giro` es a, entre 0 y 0,99:
@@ -90,6 +90,8 @@ Agujero en rotación (`fisica/09`). `giro` es a, entre 0 y 0,99:
 | `iniciar_rayo(giro, r, inclinacion, n)` | `xi`, `eta` y `estado`: la lista `[u, du, nx, ny, nz, dnx, dny, dnz, arrastre]` |
 | `derivadas(estado, giro, xi, eta)` | lista con las 9 derivadas |
 | `trazar_rayo(giro, r, inclinacion, n, h_max=0.002)` | `cae`, `d` (lista o `None`), `xi`, `eta` y `pasos` |
+
+En JS (`web/js/kerr.js`): `iniciarRayoKerr`, `derivadasKerr`, `trazarRayoKerr(giro, r, inclinacion, n, hMax = 0.002)`, `direccionLocal(px, py, ancho, alto, fov, base)`, `radioIsco(giro)`, `velocidadAngular(r, giro)`, `flujoKerr(r, giro)` y `tablaTemperatura(giro, rExt)`.
 
 Aquí `n` son las componentes locales (hacia fuera, derecha, arriba) de la dirección en que se mira.
 
@@ -105,13 +107,15 @@ Aquí `n` son las componentes locales (hacia fuera, derecha, arriba) de la direc
 | `u_ver_cielo` | `bool` | estrellas |
 | `u_ver_rejilla` | `bool` | rejilla de coordenadas del cielo |
 | `u_ver_disco` | `bool` | disco (fase 3) |
-| `u_disco_r_int`, `u_disco_r_ext` | `float` | bordes del disco; por defecto, 6 y 20 |
+| `u_disco_r_int`, `u_disco_r_ext` | `float` | bordes del disco: el interior sale del giro (6 sin giro) y el exterior es 20 |
 | `u_doppler`, `u_corrimiento_grav` | `bool` | efectos por separado (fase 3) |
 | `u_temperatura` | `float` | T_max del disco en kelvin; por defecto, 4500 |
 | `u_exposicion` | `float` | brillo final |
 | `u_giro` | `float` | giro del agujero, a; por defecto, 0 |
 | `u_gas` | `sampler2D` | textura de remolinos de `web/js/gas.js` |
-| `u_tiempo` | `float` | tiempo del gas, en masas |
+| `u_brillo` | `sampler2D` | tabla T/T_max del disco, de `web/js/kerr.js` |
+| `u_fase` | `float` | capas de remolinos renovadas desde el principio |
+| `u_periodo` | `float` | duración de cada capa, en masas |
 | `u_semilla` | `float` | número de muestra; desplaza las muestras dentro del gas |
 | `u_desvio` | `vec2` | desplazamiento dentro del píxel, de −0,5 a 0,5 |
 

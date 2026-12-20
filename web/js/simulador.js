@@ -1,4 +1,5 @@
 import { crearTexturaGas } from "./gas.js";
+import { radioIsco, tablaTemperatura, velocidadAngular } from "./kerr.js";
 import { crearResplandor } from "./resplandor.js";
 import { escribirVista, leerVista } from "./vistas.js";
 
@@ -36,7 +37,9 @@ const MASAS_POR_SEGUNDO = 3;
 const PASO_ANGULAR_TECLADO = 2 * Math.PI / 180;
 const PASO_DISTANCIA_TECLADO = 0.05;
 const MOVIMIENTO_INICIAL = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const disco = { rInt: 6, rExt: 20, temperatura: 4500 };
+const VUELTAS_POR_CAPA = 0.97; // del borde interior, antes de renovar los remolinos
+const disco = { rExt: 20, temperatura: 4500 };
+const agujero = { giro: 0 };
 const efectos = { doppler: true, corrimientoGrav: true };
 
 const camara = {
@@ -57,10 +60,12 @@ let gestoActivo = false;
 let ultimoFotograma = null;
 let tiemposFotograma = [];
 let muestras = 0;
-let tiempoGas = 0;
+let faseGas = 0;
 let animado = MOVIMIENTO_INICIAL;
 let acumulacion = null;
 let texturaGas;
+let texturaBrillo;
+let giroBrillo = null;
 let formatoLuz;
 let programaFinal;
 let uniformesFinal;
@@ -275,8 +280,10 @@ function dibujar(ahora) {
 
   const intervalo = medirFotograma(ahora);
   const enMovimiento = gasEnMovimiento();
+  const rInt = radioIsco(agujero.giro);
+  const periodoGas = 2 * Math.PI * VUELTAS_POR_CAPA / velocidadAngular(rInt, agujero.giro);
   if (enMovimiento) {
-    tiempoGas += Math.min(intervalo, 100) / 1000 * MASAS_POR_SEGUNDO;
+    faseGas += Math.min(intervalo, 100) / 1000 * MASAS_POR_SEGUNDO / periodoGas;
   }
   aplicarTamanoLienzo();
   prepararAcumulacion();
@@ -293,7 +300,13 @@ function dibujar(ahora) {
   gl.uniform2f(uniformes.resolucion, lienzo.width, lienzo.height);
   gl.uniform2f(uniformes.desvio, halton(indice, 2) - 0.5, halton(indice, 3) - 0.5);
   gl.uniform1f(uniformes.semilla, indice);
-  gl.uniform1f(uniformes.tiempo, tiempoGas);
+  gl.uniform1f(uniformes.giro, agujero.giro);
+  gl.uniform1f(uniformes.fase, faseGas);
+  gl.uniform1f(uniformes.periodo, periodoGas);
+  gl.uniform1i(uniformes.brillo, 1);
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, texturaBrillo);
+  subirBrillo();
   gl.uniform1i(uniformes.gas, 0);
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, texturaGas);
@@ -306,7 +319,7 @@ function dibujar(ahora) {
   gl.uniform1i(uniformes.verRejilla, casillaRejilla.checked ? 1 : 0);
   gl.uniform1f(uniformes.exposicion, EXPOSICION);
   gl.uniform1i(uniformes.verDisco, casillaDisco.checked ? 1 : 0);
-  gl.uniform1f(uniformes.discoRInt, disco.rInt);
+  gl.uniform1f(uniformes.discoRInt, rInt);
   gl.uniform1f(uniformes.discoRExt, disco.rExt);
   gl.uniform1f(uniformes.temperatura, disco.temperatura);
   gl.uniform1i(uniformes.doppler, efectos.doppler ? 1 : 0);
@@ -356,6 +369,26 @@ function prepararAcumulacion() {
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textura, 0);
   acumulacion = { textura, framebuffer, ancho: lienzo.width, alto: lienzo.height };
   muestras = 0;
+}
+
+// Tabla de temperatura del disco, con texturaBrillo ya enlazada.
+function subirBrillo() {
+  if (giroBrillo === agujero.giro) {
+    return;
+  }
+  const tabla = tablaTemperatura(agujero.giro, disco.rExt);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, tabla.length, 1, 0, gl.RED, gl.FLOAT, tabla);
+  giroBrillo = agujero.giro;
+}
+
+function crearTexturaBrillo() {
+  const textura = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, textura);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  giroBrillo = null;
+  return textura;
 }
 
 function subirTexturaGas() {
@@ -571,17 +604,19 @@ async function prepararGL() {
   }
 
   if (!fuentesShader) {
-    const [fuenteRayo, fuenteCielo, fuenteColor, fuenteDisco, fuenteFinal] = await Promise.all([
+    const [fuenteRayo, fuenteCielo, fuenteColor, fuenteDisco, fuenteKerr, fuenteFinal] = await Promise.all([
       cargarTexto("./shaders/rayo.frag"),
       cargarTexto("./shaders/cielo.glsl"),
       cargarTexto("./shaders/color.glsl"),
       cargarTexto("./shaders/disco.glsl"),
+      cargarTexto("./shaders/kerr.glsl"),
       cargarTexto("./shaders/final.frag")
     ]);
     const fuenteFragmento = fuenteRayo
       .replace("//@incluir cielo.glsl", () => fuenteCielo)
       .replace("//@incluir color.glsl", () => fuenteColor)
-      .replace("//@incluir disco.glsl", () => fuenteDisco);
+      .replace("//@incluir disco.glsl", () => fuenteDisco)
+      .replace("//@incluir kerr.glsl", () => fuenteKerr);
     const fuenteVertice = `#version 300 es
 void main() {
   vec2 posicion = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
@@ -595,6 +630,7 @@ void main() {
     || gl.getExtension("EXT_color_buffer_half_float") ? gl.RGBA16F : gl.RGBA8;
   acumulacion = null;
   texturaGas = subirTexturaGas();
+  texturaBrillo = crearTexturaBrillo();
   gl.bindVertexArray(gl.createVertexArray());
   // `programa` va el ultimo: hasta que existe, no se dibuja.
   programa = null;
@@ -610,7 +646,10 @@ void main() {
     resolucion: gl.getUniformLocation(programa, "u_resolucion"),
     desvio: gl.getUniformLocation(programa, "u_desvio"),
     semilla: gl.getUniformLocation(programa, "u_semilla"),
-    tiempo: gl.getUniformLocation(programa, "u_tiempo"),
+    giro: gl.getUniformLocation(programa, "u_giro"),
+    fase: gl.getUniformLocation(programa, "u_fase"),
+    periodo: gl.getUniformLocation(programa, "u_periodo"),
+    brillo: gl.getUniformLocation(programa, "u_brillo"),
     gas: gl.getUniformLocation(programa, "u_gas"),
     radio: gl.getUniformLocation(programa, "u_camara_r"),
     inclinacion: gl.getUniformLocation(programa, "u_camara_inclinacion"),
