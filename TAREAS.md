@@ -195,8 +195,8 @@ Solo interfaz: hasta T21 el deslizador no cambia la imagen. No toques shaders ni
 
 ## Notas
 - **T20 (Copilot):** añadido el deslizador de giro, la serialización en enlaces y el preset «Giro rápido»; los presets anteriores conservan giro 0.
-  Verificados en Chromium los cambios con teclado, enlaces con giro y sin él, preset y ausencia de errores WebGL; el lienzo produjo la misma imagen antes y después.
-  No se pudo comprobar el cambio con ratón: la acción disponible solo enfocó el deslizador; tampoco se probó en dispositivos móviles.
+  En Chrome, arrastre real con CDP cambió el valor a 0,68; la etiqueta y el enlace reflejaron el giro, con evento de entrada confiable y sin errores WebGL.
+  También se probaron teclado, enlaces con giro y sin él, el preset; el lienzo produjo la misma imagen antes y después. No se probó en dispositivos móviles.
   Dudas: la imagen seguirá sin responder al giro hasta T21, como especifica la tarea; no se modificaron shaders ni física.
 - **T00 (Claude Code):** creados el repositorio local y los ficheros comunes. En el plan, `fisica/05` y T12 pasan a la fase 1, y se corrigen el test de 4/b y el motivo del paso adaptativo. En `AGENTS.md`, el comando de tests de Node usa un patrón (con el directorio falla en Node 22) y se añade el entorno `.venv`, porque numpy no está instalado.
 - **F01, F02, F03, F05 (Claude Code):** escritas. El algoritmo de `fisica/05` está probado con un prototipo contra la integral elíptica exacta. El término de segundo orden de `fisica/03` se cita sin derivar, pero coincide con el cálculo numérico.
