@@ -47,6 +47,14 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | T14 | Copilot | hecha | T11 | `web/js/vistas.js`, `web/js/vistas.test.js`, `web/js/simulador.js`, `web/simulador.html` | Ver especificación |
 | T15 | Claude Code | hecha | T13, T14 | `web/como-funciona.html`, `web/js/figura-rayos.js`; enlaces en `web/index.html` y `web/simulador.html` | Página «Cómo funciona» y revisión completa |
 
+## Fase 5 — Disco realista
+| ID | Agente | Estado | Depende de | Ficheros | Aceptación |
+|---|---|---|---|---|---|
+| F08 | Claude Code | hecha | F07 | `fisica/08-volumen.md` | Gas con grosor: recorrido, absorción y giro |
+| T16 | Claude Code | hecha | F08 | `web/shaders/rayo.frag`, `disco.glsl`, `final.frag`; `web/js/gas.js`, `gas.test.js`, `simulador.js`, `comparador.js`, `vistas.js`, `vistas.test.js`; `web/simulador.html`, `CONVENCIONES.md` | En el límite fino coincide con T09; comparador en verde |
+| T17 | OpenCode | pendiente | T00 | `web/js/resplandor.js`, `web/shaders/resplandor.frag`, `web/pruebas/resplandor.html` | Ver especificación |
+| T18 | Copilot | pendiente | T16 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js`, `web/como-funciona.html`, `README.md` | Ver especificación |
+
 ## Especificaciones
 
 ### T01 — Integrador de referencia (OpenCode)
@@ -125,6 +133,28 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 - Contraste mínimo de 4,5 en los textos del panel, también sobre la parte más brillante del disco.
 - **Aceptación:** en reposo no se dibuja nada y la imagen está a resolución completa; todo se maneja con teclado.
 
+### T17 — Resplandor de cámara (OpenCode)
+El halo que deja una zona muy brillante en una cámara real. Es un efecto de imagen, sin física. Se hace en ficheros nuevos: **no toques `simulador.js` ni los demás shaders**; lo conecta Claude Code al revisar.
+
+- `web/js/resplandor.js` exporta `async function crearResplandor(gl)`, que carga `../shaders/resplandor.frag` (ruta relativa al módulo, con `import.meta.url`) y devuelve `{ dibujar(textura, ancho, alto), liberar() }`.
+- `dibujar` recibe una textura RGBA16F con luz lineal y devuelve otra textura, a la mitad de tamaño, con **solo el resplandor**. No modifica la de entrada ni dibuja en pantalla.
+- Método: 6 niveles, cada uno la mitad del anterior y con mínimo de 1 píxel. Se baja con el filtro de 5 muestras y se sube con el de 8 («dual filter» de Kawase), sumando cada nivel al siguiente. Sin umbral de brillo. Se divide al final para que una imagen uniforme de valor 1 salga con valor 1 (±2 %).
+- Texturas propias en RGBA16F con filtro lineal y `CLAMP_TO_EDGE`. Solo se vuelven a crear si cambia el tamaño. Si falta `EXT_color_buffer_float` y `EXT_color_buffer_half_float`, usa RGBA8.
+- Al salir, deja `BLEND` desactivado, el *framebuffer* a `null` y `TEXTURE0` activa. `liberar` borra texturas, *framebuffers* y programa.
+- `web/pruebas/resplandor.html`: página de prueba con una imagen RGBA16F generada (fondo negro, un punto de valor 50, un anillo fino de valor 5 y un cuadrado de valor 1), un deslizador de intensidad y los resultados de la aceptación, con APROBADO o NO APROBADO.
+- **Aceptación:** la imagen uniforme conserva su valor; el halo del punto es redondo (en cuatro direcciones a la misma distancia difiere menos de un 10 %) y no se ven cuadros; ningún NaN; con 20 cambios de tamaño seguidos no quedan texturas sin borrar; `gl.getError()` es 0; menos de 2 ms por imagen a 2560 × 1600 en un Apple M3, medido con `readPixels` de 1 píxel al final.
+
+### T18 — Movimiento del gas, página y README (Copilot)
+Empieza cuando T16 esté `hecha`. No cambies ningún shader ni `gas.js`.
+
+- **Casilla «Movimiento del gas»** (`id="movimiento"`) debajo de «Disco», desactivada cuando no hay disco. Actúa sobre la variable `animado` de `simulador.js`, que ya existe. Al quitarla, la imagen se afina durante 48 fotogramas y deja de dibujar; al ponerla, el gas sigue desde donde estaba.
+- Arranca marcada, salvo si el sistema pide reducir el movimiento (`prefers-reduced-motion`). Con el lienzo enfocado, la barra espaciadora la cambia; añádelo al texto de ayuda.
+- **Vista en la URL:** parámetro `movimiento` (`1` o `0`), con el mismo estilo que los demás. Si falta, se usa la preferencia del sistema: `leerVista` devuelve `null` y decide `simulador.js`. Añade los casos a `vistas.test.js`.
+- Al parar, la resolución vuelve a ser completa: llama a lo que ya hace `alTerminarGesto`.
+- **`como-funciona.html`:** en «Qué se simplifica», el disco ya no es plano, opaco ni uniforme. Di que tiene grosor y deja pasar algo de luz; que el giro y el brillo medio salen de las ecuaciones; y que los remolinos, el grosor y la opacidad son decorativos, no una simulación del gas. Cambia 6500 K por 4500 K. Fuente de todo: `fisica/08-volumen.md`, que se añade a la lista de enlaces.
+- **`README.md`:** lo mismo en la frase final. La captura `imagenes/simulador.jpg` la rehace Claude Code.
+- **Aceptación:** tests en verde; sin movimiento y en reposo no se llama a `drawArrays`; la casilla funciona con ratón, teclado y enlace; sin errores en consola.
+
 ## Notas
 - **T00 (Claude Code):** creados el repositorio local y los ficheros comunes. En el plan, `fisica/05` y T12 pasan a la fase 1, y se corrigen el test de 4/b y el motivo del paso adaptativo. En `AGENTS.md`, el comando de tests de Node usa un patrón (con el directorio falla en Node 22) y se añade el entorno `.venv`, porque numpy no está instalado.
 - **F01, F02, F03, F05 (Claude Code):** escritas. El algoritmo de `fisica/05` está probado con un prototipo contra la integral elíptica exacta. El término de segundo orden de `fisica/03` se cita sin derivar, pero coincide con el cálculo numérico.
@@ -175,3 +205,6 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
   No probado en móvil físico ni con GPU móvil real (la lentitud se simuló retrasando `requestAnimationFrame`); el zoom táctil de la página fuera del lienzo solo se comprobó por el meta de viewport, sin dispositivo real.
 - **Revisión de T13 (Claude Code):** aprobada con una corrección. La lentitud se medía entre dibujos, así que las flechas o un arrastre pausado bajaban la imagen a la mitad de resolución en un equipo rápido. Ahora se mide el ritmo real de fotogramas durante el gesto. Además, el marco de foco sale solo con el teclado. Comprobados el pellizco, las teclas, la pérdida y recuperación del contexto y el reposo sin dibujos. Sin probar en un móvil lento.
 - **Revisión completa, T15 (Claude Code):** 11 tests de Python y 14 de JavaScript en verde; comparador con 4 de 4 vistas; `referencia.json` y `color.glsl` se regeneran idénticos; las páginas cargan sin errores. Se añade un icono a las tres páginas principales. Queda abierto el suavizado de los bordes del disco.
+- **F08, T16 (Claude Code):** el disco pasa de lámina opaca a gas con grosor, remolinos que giran con Ω = r^(−3/2) y bordes suaves. Los fotogramas se promedian en una imagen RGBA16F, lo que suaviza también estrellas y anillo; en reposo se paran tras 48. Temperatura inicial de 4500 K.
+  En el límite fino y liso coincide con T09 (`fisica/08` §8.5); comparador, 4 de 4 vistas; 16 tests de JavaScript. A 2560 × 1600 va a 60 fotogramas por segundo en un Apple M3; con dibujos lentos baja a la mitad de resolución.
+  Con el gas en movimiento la resolución ya no vuelve a subir sola hasta que se para. Sin probar en un móvil. Falta el resplandor (T17).

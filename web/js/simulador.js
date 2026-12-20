@@ -1,3 +1,4 @@
+import { crearTexturaGas } from "./gas.js";
 import { escribirVista, leerVista } from "./vistas.js";
 
 const lienzo = document.getElementById("lienzo");
@@ -18,7 +19,7 @@ const salidaTemperatura = document.getElementById("valor-temperatura");
 const mensajeEnlace = document.getElementById("mensaje-enlace");
 
 const PASOS_MAX = 400;
-const EXPOSICION = 0.8;
+const EXPOSICION = 0.55;
 const RADIO_MIN = 3;
 const RADIO_MAX = 100;
 const VALOR_DISTANCIA_MAX = 1000;
@@ -26,9 +27,13 @@ const ESCALA_MINIMA = 0.5;
 const PASO_ESCALA = 0.125;
 const TIEMPO_LENTO_MS = 40;
 const ESPERA_RESOLUCION_MS = 200;
+const FOTOGRAMAS_MEDIDOS = 6;
+const MUESTRAS_REPOSO = 48;
+const MEZCLA_ANIMADA = 0.25;
+const MASAS_POR_SEGUNDO = 3;
 const PASO_ANGULAR_TECLADO = 2 * Math.PI / 180;
 const PASO_DISTANCIA_TECLADO = 0.05;
-const disco = { rInt: 6, rExt: 20, temperatura: 6500 };
+const disco = { rInt: 6, rExt: 20, temperatura: 4500 };
 const efectos = { doppler: true, corrimientoGrav: true };
 
 const camara = {
@@ -46,9 +51,16 @@ let dibujoPendiente = false;
 let temporizadorVista;
 let escalaResolucion = 1;
 let gestoActivo = false;
-let ultimoFotogramaGesto = null;
-let bucleMedicion = null;
-let dibujadoEnFotograma = false;
+let ultimoFotograma = null;
+let tiemposFotograma = [];
+let muestras = 0;
+let tiempoGas = 0;
+let animado = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let acumulacion = null;
+let texturaGas;
+let formatoLuz;
+let programaFinal;
+let uniformesFinal;
 let temporizadorResolucion;
 let fuentesShader = null;
 let contextoPerdido = false;
@@ -132,34 +144,39 @@ function programarActualizacionVista() {
   }, 300);
 }
 
-// Mide el ritmo real de fotogramas, no el de los eventos: mover el dedo
-// despacio no significa que el dibujo vaya lento.
+function gasEnMovimiento() {
+  return animado && casillaDisco.checked;
+}
+
+// Mide el ritmo real entre fotogramas seguidos y, si va lento, baja la resolucion.
 function medirFotograma(ahora) {
-  const lento = ultimoFotogramaGesto !== null && ahora - ultimoFotogramaGesto > TIEMPO_LENTO_MS;
-  if (lento && dibujadoEnFotograma) {
-    escalaResolucion = Math.max(ESCALA_MINIMA, escalaResolucion - PASO_ESCALA);
+  const intervalo = ultimoFotograma === null ? 0 : ahora - ultimoFotograma;
+  ultimoFotograma = ahora;
+  // Un salto largo es una pestana oculta o una pausa, no un dibujo lento.
+  if (intervalo > 0 && intervalo < 500) {
+    tiemposFotograma.push(intervalo);
   }
-  dibujadoEnFotograma = false;
-  ultimoFotogramaGesto = ahora;
-  bucleMedicion = requestAnimationFrame(medirFotograma);
+  if (tiemposFotograma.length >= FOTOGRAMAS_MEDIDOS) {
+    const media = tiemposFotograma.reduce((a, b) => a + b) / tiemposFotograma.length;
+    tiemposFotograma = [];
+    if (media > TIEMPO_LENTO_MS && (gestoActivo || gasEnMovimiento())) {
+      escalaResolucion = Math.max(ESCALA_MINIMA, escalaResolucion - PASO_ESCALA);
+    }
+  }
+  return intervalo;
 }
 
 function empezarGesto() {
-  if (!gestoActivo) {
-    gestoActivo = true;
-    dibujadoEnFotograma = false;
-    bucleMedicion = requestAnimationFrame(medirFotograma);
-  }
+  gestoActivo = true;
   window.clearTimeout(temporizadorResolucion);
   temporizadorResolucion = window.setTimeout(alTerminarGesto, ESPERA_RESOLUCION_MS);
 }
 
 function alTerminarGesto() {
   gestoActivo = false;
-  cancelAnimationFrame(bucleMedicion);
-  ultimoFotogramaGesto = null;
-  escalaResolucion = 1;
-  if (!contextoPerdido) {
+  // Con el gas en movimiento se mantiene la resolucion que el equipo aguanta.
+  if (!gasEnMovimiento() && escalaResolucion < 1) {
+    escalaResolucion = 1;
     programarDibujo();
   }
 }
@@ -168,6 +185,7 @@ function alCambiarVista(esGesto = false) {
   if (esGesto === true) {
     empezarGesto();
   }
+  muestras = 0;
   programarDibujo();
   programarActualizacionVista();
 }
@@ -190,6 +208,7 @@ function aplicarVista(vista, actualizarUrl = true) {
   if (actualizarUrl) {
     alCambiarVista();
   } else {
+    muestras = 0;
     programarDibujo();
   }
 }
@@ -217,17 +236,47 @@ async function copiarEnlace() {
   }
 }
 
-function dibujar() {
+// Sucesion de Halton: reparte las muestras por el pixel sin amontonarlas.
+function halton(indice, base) {
+  let resultado = 0;
+  let fraccion = 1;
+  for (let i = indice; i > 0; i = Math.floor(i / base)) {
+    fraccion /= base;
+    resultado += fraccion * (i % base);
+  }
+  return resultado;
+}
+
+function dibujar(ahora) {
   dibujoPendiente = false;
   if (contextoPerdido || !gl || !programa) {
     return;
   }
 
-  dibujadoEnFotograma = true;
+  const intervalo = medirFotograma(ahora);
+  const enMovimiento = gasEnMovimiento();
+  if (enMovimiento) {
+    tiempoGas += Math.min(intervalo, 100) / 1000 * MASAS_POR_SEGUNDO;
+  }
   aplicarTamanoLienzo();
+  prepararAcumulacion();
+
+  // Cada fotograma mueve los rayos dentro del pixel y se promedia con los anteriores.
+  const mezcla = Math.max(1 / (muestras + 1), enMovimiento ? MEZCLA_ANIMADA : 0);
+  const indice = muestras % MUESTRAS_REPOSO + 1;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, acumulacion.framebuffer);
+  gl.enable(gl.BLEND);
+  gl.blendColor(0, 0, 0, mezcla);
+  gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
   gl.viewport(0, 0, lienzo.width, lienzo.height);
   gl.useProgram(programa);
   gl.uniform2f(uniformes.resolucion, lienzo.width, lienzo.height);
+  gl.uniform2f(uniformes.desvio, halton(indice, 2) - 0.5, halton(indice, 3) - 0.5);
+  gl.uniform1f(uniformes.semilla, indice);
+  gl.uniform1f(uniformes.tiempo, tiempoGas);
+  gl.uniform1i(uniformes.gas, 0);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, texturaGas);
   gl.uniform1f(uniformes.radio, camara.r);
   gl.uniform1f(uniformes.inclinacion, camara.inclinacion);
   gl.uniform1f(uniformes.acimut, camara.acimut);
@@ -243,6 +292,55 @@ function dibujar() {
   gl.uniform1i(uniformes.doppler, efectos.doppler ? 1 : 0);
   gl.uniform1i(uniformes.corrimientoGrav, efectos.corrimientoGrav ? 1 : 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.disable(gl.BLEND);
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.useProgram(programaFinal);
+  gl.bindTexture(gl.TEXTURE_2D, acumulacion.textura);
+  gl.uniform1i(uniformesFinal.imagen, 0);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  muestras += 1;
+  if (enMovimiento || muestras < MUESTRAS_REPOSO) {
+    programarDibujo();
+  } else {
+    ultimoFotograma = null;
+    tiemposFotograma = [];
+  }
+}
+
+// Imagen con luz sin comprimir (RGBA16F) donde se promedian los fotogramas.
+function prepararAcumulacion() {
+  if (acumulacion?.ancho === lienzo.width && acumulacion.alto === lienzo.height) {
+    return;
+  }
+  if (acumulacion) {
+    gl.deleteTexture(acumulacion.textura);
+    gl.deleteFramebuffer(acumulacion.framebuffer);
+  }
+  const textura = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, textura);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, formatoLuz, lienzo.width, lienzo.height);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const framebuffer = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textura, 0);
+  acumulacion = { textura, framebuffer, ancho: lienzo.width, alto: lienzo.height };
+  muestras = 0;
+}
+
+function subirTexturaGas() {
+  const { ancho, alto, datos } = crearTexturaGas();
+  const textura = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, textura);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, ancho, alto, 0, gl.RG, gl.UNSIGNED_BYTE, datos);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  return textura;
 }
 
 function aplicarTamanoLienzo() {
@@ -412,31 +510,9 @@ async function cargarTexto(ruta) {
   return respuesta.text();
 }
 
-async function prepararGL() {
-  gl = lienzo.getContext("webgl2", { antialias: false, alpha: false });
-  if (!gl) {
-    throw new Error("Este navegador no ofrece WebGL2.");
-  }
-
-  if (!fuentesShader) {
-    const [fuenteRayo, fuenteCielo, fuenteColor] = await Promise.all([
-      cargarTexto("./shaders/rayo.frag"),
-      cargarTexto("./shaders/cielo.glsl"),
-      cargarTexto("./shaders/color.glsl")
-    ]);
-    const fuenteFragmento = fuenteRayo
-      .replace("//@incluir cielo.glsl", () => fuenteCielo)
-      .replace("//@incluir color.glsl", () => fuenteColor);
-    const fuenteVertice = `#version 300 es
-void main() {
-  vec2 posicion = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
-  gl_Position = vec4(posicion * 2.0 - 1.0, 0.0, 1.0);
-}`;
-    fuentesShader = { vertice: fuenteVertice, fragmento: fuenteFragmento };
-  }
-
+function enlazarPrograma(fuenteFragmento) {
   const shaderVertice = compilarShader(gl.VERTEX_SHADER, fuentesShader.vertice);
-  const shaderFragmento = compilarShader(gl.FRAGMENT_SHADER, fuentesShader.fragmento);
+  const shaderFragmento = compilarShader(gl.FRAGMENT_SHADER, fuenteFragmento);
   const nuevoPrograma = gl.createProgram();
   gl.attachShader(nuevoPrograma, shaderVertice);
   gl.attachShader(nuevoPrograma, shaderFragmento);
@@ -450,10 +526,50 @@ void main() {
 
   gl.deleteShader(shaderVertice);
   gl.deleteShader(shaderFragmento);
+  return nuevoPrograma;
+}
+
+async function prepararGL() {
+  gl = lienzo.getContext("webgl2", { antialias: false, alpha: false });
+  if (!gl) {
+    throw new Error("Este navegador no ofrece WebGL2.");
+  }
+
+  if (!fuentesShader) {
+    const [fuenteRayo, fuenteCielo, fuenteColor, fuenteDisco, fuenteFinal] = await Promise.all([
+      cargarTexto("./shaders/rayo.frag"),
+      cargarTexto("./shaders/cielo.glsl"),
+      cargarTexto("./shaders/color.glsl"),
+      cargarTexto("./shaders/disco.glsl"),
+      cargarTexto("./shaders/final.frag")
+    ]);
+    const fuenteFragmento = fuenteRayo
+      .replace("//@incluir cielo.glsl", () => fuenteCielo)
+      .replace("//@incluir color.glsl", () => fuenteColor)
+      .replace("//@incluir disco.glsl", () => fuenteDisco);
+    const fuenteVertice = `#version 300 es
+void main() {
+  vec2 posicion = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  gl_Position = vec4(posicion * 2.0 - 1.0, 0.0, 1.0);
+}`;
+    fuentesShader = { vertice: fuenteVertice, fragmento: fuenteFragmento, final: fuenteFinal };
+  }
+
+  // Sin imagenes de coma flotante se usa una de 8 bits, que recorta los brillos.
+  formatoLuz = gl.getExtension("EXT_color_buffer_float")
+    || gl.getExtension("EXT_color_buffer_half_float") ? gl.RGBA16F : gl.RGBA8;
+  acumulacion = null;
+  texturaGas = subirTexturaGas();
   gl.bindVertexArray(gl.createVertexArray());
-  programa = nuevoPrograma;
+  programa = enlazarPrograma(fuentesShader.fragmento);
+  programaFinal = enlazarPrograma(fuentesShader.final);
+  uniformesFinal = { imagen: gl.getUniformLocation(programaFinal, "u_imagen") };
   uniformes = {
     resolucion: gl.getUniformLocation(programa, "u_resolucion"),
+    desvio: gl.getUniformLocation(programa, "u_desvio"),
+    semilla: gl.getUniformLocation(programa, "u_semilla"),
+    tiempo: gl.getUniformLocation(programa, "u_tiempo"),
+    gas: gl.getUniformLocation(programa, "u_gas"),
     radio: gl.getUniformLocation(programa, "u_camara_r"),
     inclinacion: gl.getUniformLocation(programa, "u_camara_inclinacion"),
     acimut: gl.getUniformLocation(programa, "u_camara_acimut"),

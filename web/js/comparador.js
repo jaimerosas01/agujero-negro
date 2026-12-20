@@ -40,7 +40,7 @@ async function cargarTexto(ruta) {
   return respuesta.text();
 }
 
-function prepararShaderFragmento(fuente, fuenteColor) {
+function prepararShaderFragmento(fuente, fuenteColor, fuenteDisco) {
   const marcador = "//@incluir cielo.glsl";
   exigir(
     fuente.split(marcador).length === 2,
@@ -52,11 +52,17 @@ function prepararShaderFragmento(fuente, fuenteColor) {
     fuente.split(marcadorColor).length === 2,
     `No se encontro exactamente una inclusion de ${marcadorColor}.`
   );
+  const marcadorDisco = "//@incluir disco.glsl";
+  exigir(
+    fuente.split(marcadorDisco).length === 2,
+    `No se encontro exactamente una inclusion de ${marcadorDisco}.`
+  );
   let preparada = fuente
     .replace(marcador, stubCielo)
-    .replace(marcadorColor, () => fuenteColor);
+    .replace(marcadorColor, () => fuenteColor)
+    .replace(marcadorDisco, () => fuenteDisco);
 
-  const salidaFinal = /^  colorSalida = vec4\(pow\(max\(color, 0\.0\), vec3\(1\.0 \/ 2\.2\)\), 1\.0\);$/gm;
+  const salidaFinal = /^  colorSalida = vec4\(clamp\(color, 0\.0, 1000\.0\), 1\.0\);$/gm;
   const coincidencias = [...preparada.matchAll(salidaFinal)];
   exigir(coincidencias.length === 1, "No se encontro la linea final de colorSalida esperada.");
   preparada = preparada.replace(salidaFinal, "  colorSalida = vec4(d, float(fin));");
@@ -108,6 +114,8 @@ function crearDestinoGPU() {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, ANCHO, ALTO, 0, gl.RGBA, gl.FLOAT, null);
   gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
   gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, textura, 0);
+  // Si siguiera conectada, u_gas leeria la misma textura en la que se dibuja.
+  gl.bindTexture(gl.TEXTURE_2D, null);
   exigir(
     gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE,
     "El framebuffer RGBA32F no esta completo."
@@ -254,11 +262,12 @@ function agregarFila(resultado) {
 async function iniciar() {
   exigir(gl, "Este navegador no ofrece WebGL2.");
   exigir(gl.getExtension("EXT_color_buffer_float"), "Falta la extension EXT_color_buffer_float.");
-  const [fuenteRayo, fuenteColor] = await Promise.all([
+  const [fuenteRayo, fuenteColor, fuenteDisco] = await Promise.all([
     cargarTexto("../shaders/rayo.frag"),
-    cargarTexto("../shaders/color.glsl")
+    cargarTexto("../shaders/color.glsl"),
+    cargarTexto("../shaders/disco.glsl")
   ]);
-  const fuenteFragmento = prepararShaderFragmento(fuenteRayo, fuenteColor);
+  const fuenteFragmento = prepararShaderFragmento(fuenteRayo, fuenteColor, fuenteDisco);
   const programa = crearPrograma(fuenteFragmento);
   const { textura, framebuffer } = crearDestinoGPU();
   const resultados = [];
