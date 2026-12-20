@@ -53,7 +53,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | F08 | Claude Code | hecha | F07 | `fisica/08-volumen.md` | Gas con grosor: recorrido, absorción y giro |
 | T16 | Claude Code | hecha | F08 | `web/shaders/rayo.frag`, `disco.glsl`, `final.frag`; `web/js/gas.js`, `gas.test.js`, `simulador.js`, `comparador.js`, `vistas.js`, `vistas.test.js`; `web/simulador.html`, `CONVENCIONES.md` | En el límite fino coincide con T09; comparador en verde |
 | T17 | OpenCode | pendiente | T00 | `web/js/resplandor.js`, `web/shaders/resplandor.frag`, `web/pruebas/resplandor.html` | Ver especificación |
-| T18 | Copilot | pendiente | T16 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js`, `web/como-funciona.html`, `README.md` | Ver especificación |
+| T18 | Copilot | en revisión | T16 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js`, `web/como-funciona.html`, `README.md` | Ver especificación |
 
 ## Especificaciones
 
@@ -208,3 +208,6 @@ Empieza cuando T16 esté `hecha`. No cambies ningún shader ni `gas.js`.
 - **F08, T16 (Claude Code):** el disco pasa de lámina opaca a gas con grosor, remolinos que giran con Ω = r^(−3/2) y bordes suaves. Los fotogramas se promedian en una imagen RGBA16F, lo que suaviza también estrellas y anillo; en reposo se paran tras 48. Temperatura inicial de 4500 K.
   En el límite fino y liso coincide con T09 (`fisica/08` §8.5); comparador, 4 de 4 vistas; 16 tests de JavaScript. A 2560 × 1600 va a 60 fotogramas por segundo en un Apple M3; con dibujos lentos baja a la mitad de resolución.
   Con el gas en movimiento la resolución ya no vuelve a subir sola hasta que se para. Sin probar en un móvil. Falta el resplandor (T17).
+- **T18 (Copilot):** añadida la casilla de movimiento, el control por barra espaciadora, la preferencia del sistema y su estado en enlaces; actualizados README y explicación del gas.
+  17 tests de JavaScript en verde; en Chromium local funcionan ratón, teclado y enlace, y al parar se dibujan 48 fotogramas de refinado y luego ninguno.
+  No probado con `prefers-reduced-motion` activado ni en móvil físico; dudas: ninguna.

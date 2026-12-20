@@ -7,6 +7,7 @@ const cajaError = document.getElementById("error");
 const casillaCielo = document.getElementById("ver-cielo");
 const casillaRejilla = document.getElementById("ver-rejilla");
 const casillaDisco = document.getElementById("ver-disco");
+const casillaMovimiento = document.getElementById("movimiento");
 const casillaDoppler = document.getElementById("efecto-doppler");
 const casillaCorrimientoGrav = document.getElementById("efecto-gravitatorio");
 const panel = document.getElementById("panel");
@@ -33,6 +34,7 @@ const MEZCLA_ANIMADA = 0.25;
 const MASAS_POR_SEGUNDO = 3;
 const PASO_ANGULAR_TECLADO = 2 * Math.PI / 180;
 const PASO_DISTANCIA_TECLADO = 0.05;
+const MOVIMIENTO_INICIAL = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const disco = { rInt: 6, rExt: 20, temperatura: 4500 };
 const efectos = { doppler: true, corrimientoGrav: true };
 
@@ -55,7 +57,7 @@ let ultimoFotograma = null;
 let tiemposFotograma = [];
 let muestras = 0;
 let tiempoGas = 0;
-let animado = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let animado = MOVIMIENTO_INICIAL;
 let acumulacion = null;
 let texturaGas;
 let formatoLuz;
@@ -99,6 +101,7 @@ function actualizarTemperatura() {
 
 function actualizarEstadoEfectos() {
   casillaDoppler.disabled = !casillaDisco.checked;
+  casillaMovimiento.disabled = !casillaDisco.checked;
 }
 
 function valorDeDistancia(radio) {
@@ -128,7 +131,8 @@ function estadoVista() {
     rejilla: casillaRejilla.checked,
     disco: casillaDisco.checked,
     doppler: casillaDoppler.checked,
-    corrimientoGrav: casillaCorrimientoGrav.checked
+    corrimientoGrav: casillaCorrimientoGrav.checked,
+    movimiento: animado
   };
 }
 
@@ -190,6 +194,15 @@ function alCambiarVista(esGesto = false) {
   programarActualizacionVista();
 }
 
+function cambiarMovimiento() {
+  animado = casillaMovimiento.checked;
+  muestras = 0;
+  if (!gasEnMovimiento()) {
+    alTerminarGesto();
+  }
+  alCambiarVista();
+}
+
 function aplicarVista(vista, actualizarUrl = true) {
   camara.r = vista.r;
   camara.inclinacion = vista.inclinacion * Math.PI / 180;
@@ -198,6 +211,8 @@ function aplicarVista(vista, actualizarUrl = true) {
   casillaCielo.checked = vista.cielo;
   casillaRejilla.checked = vista.rejilla;
   casillaDisco.checked = vista.disco;
+  animado = vista.movimiento ?? MOVIMIENTO_INICIAL;
+  casillaMovimiento.checked = animado;
   casillaDoppler.checked = vista.doppler;
   casillaCorrimientoGrav.checked = vista.corrimientoGrav;
   efectos.doppler = vista.doppler;
@@ -455,6 +470,15 @@ function alPulsarTecla(evento) {
     return;
   }
 
+  if (evento.code === "Space") {
+    evento.preventDefault();
+    if (!evento.repeat && !casillaMovimiento.disabled) {
+      casillaMovimiento.checked = !casillaMovimiento.checked;
+      cambiarMovimiento();
+    }
+    return;
+  }
+
   let cambio = false;
 
   if (evento.key === "ArrowLeft") {
@@ -615,8 +639,12 @@ async function iniciar() {
   lienzo.addEventListener("wheel", alUsarRueda, { passive: false });
   window.addEventListener("resize", ajustarResolucion, { passive: true });
   casillaRejilla.addEventListener("change", alCambiarVista);
+  casillaMovimiento.addEventListener("change", cambiarMovimiento);
   casillaDisco.addEventListener("change", () => {
     actualizarEstadoEfectos();
+    if (!gasEnMovimiento()) {
+      alTerminarGesto();
+    }
     alCambiarVista();
   });
   casillaCielo.addEventListener("change", alCambiarVista);
