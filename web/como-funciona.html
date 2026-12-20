@@ -145,23 +145,23 @@
     <ul>
       <li>Si b es menor que 3√3 ≈ 5,196, el rayo cae. Sin giro, ese límite es el borde de la sombra.</li>
       <li>Si es mayor, escapa desviado. Lejos del agujero el ángulo es 4/b, el doble de lo que predice la gravedad de Newton.</li>
-      <li>Justo en el límite, la luz se enrolla en r = 3, la <strong>esfera de fotones</strong>. Sin giro, es una órbita inestable: cualquier desvío la saca de ahí.</li>
+      <li>Justo en el límite, la luz se enrolla en r = 3, la <strong>esfera de fotones</strong>. Es una órbita inestable: cualquier desvío la saca de ahí.</li>
     </ul>
 
     <h2>Del píxel al color</h2>
     <p>Casi toda la luz que emite el disco se pierde en otras direcciones y nunca llega a la cámara. Por eso se calcula al revés: se sigue cada rayo desde la cámara hacia fuera. Para cada píxel:</p>
     <ol>
       <li>Se lanza un rayo en la dirección del píxel, tal como la mide un observador quieto en ese punto.</li>
-      <li>Sin giro, se avanza por la ecuación en pasos pequeños, hasta 400, con el método de Runge-Kutta de orden 4.</li>
+      <li>Se avanza por la ecuación en pasos pequeños, hasta 400, con el método de Runge-Kutta de orden 4.</li>
       <li>Si atraviesa el gas del disco, se va sumando la luz que emite cada tramo y restando la que tapa.</li>
       <li>Si cae en el agujero, no se suma nada más: sin gas por el camino, el píxel queda negro.</li>
       <li>Si escapa, se añade el cielo en la dirección en la que sale.</li>
     </ol>
-    <p>Este trazado en un plano corresponde al caso sin giro; cuando el agujero gira, el espacio arrastra la luz y cada rayo se sigue en tres dimensiones.</p>
+    <p>Sin giro, cada rayo se mueve en un plano y basta la ecuación de arriba. Cuando el agujero gira, el espacio arrastra la luz fuera de ese plano y el rayo se sigue en tres dimensiones, con otras ecuaciones.</p>
     <p>En una pantalla de 1920 × 1080 son más de dos millones de rayos por imagen. Los calcula la tarjeta gráfica, muchos a la vez.</p>
 
     <h2>El disco brilla más por un lado</h2>
-    <p>El disco es gas en órbita. Sin giro, su borde interior está en r = 6; al girar el agujero, ese borde se acerca y cambia lo que se ve:</p>
+    <p>El disco es gas en órbita. Sin giro, empieza en r = 6, porque más adentro no hay órbitas estables y el gas cae. En ese borde se mueve a la <strong>mitad de la velocidad de la luz</strong>, y eso cambia lo que se ve:</p>
     <ul>
       <li><strong>Doppler:</strong> la luz del gas que se acerca llega más azul y más intensa, y la del que se aleja, más roja y más débil.</li>
       <li><strong>Corrimiento gravitatorio:</strong> toda la luz pierde energía al alejarse del agujero.</li>
@@ -170,14 +170,14 @@
     <p>Compara la imagen <a href="./simulador.html#r=40&amp;inclinacion=80">con Doppler</a> y <a href="./simulador.html#r=40&amp;inclinacion=80&amp;doppler=0">sin Doppler</a>. En la película <cite>Interstellar</cite> se quitó este efecto a propósito, y por eso su disco es igual de brillante por los dos lados.</p>
 
     <h2>Si el agujero gira</h2>
-    <p>El espacio arrastra la luz, y el gas del disco gira en el mismo sentido que el agujero. Ese arrastre aplana la sombra por el lado que se acerca a la cámara. El borde interior del disco pasa de r = 6 sin giro a aproximadamente r = 2,3 con giro 0,9 y r = 1,5 con giro 0,99. Como el gas puede acercarse más al agujero, el efecto Doppler hace que el lado que se acerca destaque aún más.</p>
+    <p>El agujero arrastra el espacio a su alrededor, y con él la luz. El gas del disco gira en el mismo sentido que el agujero. Ese arrastre aplana la sombra por el lado que se acerca a la cámara, y se nota más cuanto más de canto se mira. El borde interior del disco pasa de r = 6 sin giro a aproximadamente r = 2,3 con giro 0,9 y r = 1,5 con giro 0,99. Tan cerca, el gas va más deprisa y el efecto Doppler hace que el lado que se acerca destaque aún más.</p>
     <p>Compara el <a href="./simulador.html#r=25&amp;inclinacion=80&amp;giro=0">caso sin giro</a> con el <a href="./simulador.html#r=25&amp;inclinacion=80&amp;giro=0.95">giro rápido</a>.</p>
 
     <h2>Qué es real y qué no</h2>
     <p>Los caminos de la luz, la forma de la imagen, la velocidad del gas y los corrimientos salen de la relatividad general. Esto otro son simplificaciones o elecciones:</p>
     <ul>
       <li><strong>El giro se puede elegir hasta 0,99, y el disco gira siempre en el mismo sentido que el agujero.</strong></li>
-      <li><strong>El gas tiene grosor y deja pasar algo de luz.</strong> El giro y el brillo medio salen de las ecuaciones; los remolinos, el grosor y la opacidad son decorativos: no se simula el gas.</li>
+      <li><strong>El gas tiene grosor y deja pasar algo de luz.</strong> La velocidad y el brillo medio salen de las ecuaciones; los remolinos, el grosor y la opacidad son decorativos: no se simula el gas.</li>
       <li><strong>La temperatura está elegida por estética.</strong> Con 4500 K se aprecian los tonos; un disco real puede estar a millones de grados y se vería blanco azulado.</li>
       <li><strong>El brillo es el de toda la energía emitida,</strong> no solo el de la luz visible.</li>
       <li><strong>El resplandor</strong> de las zonas brillantes imita el de una cámara.</li>

@@ -64,7 +64,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | T20 | Copilot | hecha | T18 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js` | Ver especificación |
 | T21 | Claude Code | hecha | F10 | `web/shaders/`, `web/js/kerr.js`; conexión en `web/js/simulador.js` al fusionar T20 | Con giro 0, la imagen actual; sombra de `fisica/09` §9.4 |
 | T22 | OpenCode | pendiente | T19, T21 | `web/js/comparador.js`, `web/pruebas/comparador.html`, `web/js/kerr.test.js` | Ver especificación |
-| T23 | Copilot | en revisión | T20, T21 | `web/como-funciona.html`, `README.md` | Ver especificación |
+| T23 | Copilot | hecha | T20, T21 | `web/como-funciona.html`, `README.md` | Ver especificación |
 
 ## Especificaciones
 
@@ -287,3 +287,4 @@ Empieza cuando T20 y T21 estén `hecha`. Fuentes: `fisica/09-kerr.md` y `fisica/
   Actualizados README y simplificaciones para reflejar el control de giro hasta 0,99 y el sentido de giro del disco.
   Comprobados los enlaces al simulador con giro 0 y 0,95, además de los dos documentos físicos; no se modificaron ecuaciones ni código.
   Dudas: ninguna.
+- **Revisión de T23 (Claude Code):** aprobada con correcciones de texto: vuelve la explicación de por qué el disco empieza en r = 6 sin giro y a qué velocidad va el gas, y se quitan frases que daban a entender que la órbita de la luz solo es inestable sin giro o que solo entonces se avanza por pasos.

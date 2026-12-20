@@ -50,7 +50,7 @@ Se usan unidades geométricas, G = c = M = 1; sin giro, el horizonte está en r 
 
 ## Simplificaciones
 
-El giro del agujero se puede elegir hasta 0,99 y el disco gira siempre en el mismo sentido. El gas tiene grosor y deja pasar algo de luz; su giro y brillo medio salen de las ecuaciones, pero los remolinos, el grosor y la opacidad son decorativos: no se simula el gas. La temperatura está elegida para que se aprecien los colores. La lista completa está en [Cómo funciona](https://jaimerosas01.github.io/agujero-negro/como-funciona.html).
+El giro del agujero se puede elegir hasta 0,99 y el disco gira siempre en el mismo sentido. El gas tiene grosor y deja pasar algo de luz; su velocidad y su brillo medio salen de las ecuaciones, pero los remolinos, el grosor y la opacidad son decorativos: no se simula el gas. La temperatura está elegida para que se aprecien los colores. La lista completa está en [Cómo funciona](https://jaimerosas01.github.io/agujero-negro/como-funciona.html).
 
 ## Cómo se ha hecho
 
