@@ -18,13 +18,14 @@ vec3 leer(vec2 uv) {
   return texture(u_entrada, uv).rgb;
 }
 
+// Las esquinas van a un texel entero de la entrada: asi cada muestra promedia
+// cuatro texeles y el halo acompana a un punto que se mueve, sin saltos.
 vec3 bajar(vec2 uv) {
-  vec2 mitad = u_texel * 0.5;
   vec3 suma = leer(uv) * 4.0;
-  suma += leer(uv + vec2(-mitad.x, -mitad.y));
-  suma += leer(uv + vec2(mitad.x, -mitad.y));
-  suma += leer(uv + vec2(-mitad.x, mitad.y));
-  suma += leer(uv + vec2(mitad.x, mitad.y));
+  suma += leer(uv + vec2(-u_texel.x, -u_texel.y));
+  suma += leer(uv + vec2(u_texel.x, -u_texel.y));
+  suma += leer(uv + vec2(-u_texel.x, u_texel.y));
+  suma += leer(uv + vec2(u_texel.x, u_texel.y));
   return suma / 8.0;
 }
 
