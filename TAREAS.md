@@ -52,7 +52,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 |---|---|---|---|---|---|
 | F08 | Claude Code | hecha | F07 | `fisica/08-volumen.md` | Gas con grosor: recorrido, absorción y giro |
 | T16 | Claude Code | hecha | F08 | `web/shaders/rayo.frag`, `disco.glsl`, `final.frag`; `web/js/gas.js`, `gas.test.js`, `simulador.js`, `comparador.js`, `vistas.js`, `vistas.test.js`; `web/simulador.html`, `CONVENCIONES.md` | En el límite fino coincide con T09; comparador en verde |
-| T17 | OpenCode | pendiente | T00 | `web/js/resplandor.js`, `web/shaders/resplandor.frag`, `web/pruebas/resplandor.html` | Ver especificación |
+| T17 | OpenCode | en revisión | T00 | `web/js/resplandor.js`, `web/shaders/resplandor.frag`, `web/pruebas/resplandor.html` | Ver especificación |
 | T18 | Copilot | pendiente | T16 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js`, `web/como-funciona.html`, `README.md` | Ver especificación |
 
 ## Especificaciones
@@ -208,3 +208,6 @@ Empieza cuando T16 esté `hecha`. No cambies ningún shader ni `gas.js`.
 - **F08, T16 (Claude Code):** el disco pasa de lámina opaca a gas con grosor, remolinos que giran con Ω = r^(−3/2) y bordes suaves. Los fotogramas se promedian en una imagen RGBA16F, lo que suaviza también estrellas y anillo; en reposo se paran tras 48. Temperatura inicial de 4500 K.
   En el límite fino y liso coincide con T09 (`fisica/08` §8.5); comparador, 4 de 4 vistas; 16 tests de JavaScript. A 2560 × 1600 va a 60 fotogramas por segundo en un Apple M3; con dibujos lentos baja a la mitad de resolución.
   Con el gas en movimiento la resolución ya no vuelve a subir sola hasta que se para. Sin probar en un móvil. Falta el resplandor (T17).
+- **T17 (OpenCode):** creados `web/js/resplandor.js`, `web/shaders/resplandor.frag` y `web/pruebas/resplandor.html`: cadena de 6 niveles con filtro dual de Kawase (5 muestras al bajar y 8 al subir), suma aditiva de cada nivel al siguiente y división final entre 6; texturas propias RGBA16F con reserva RGBA8 si faltan las extensiones y recreación solo al cambiar el tamaño.
+  En Chrome con ANGLE Metal (Apple M3) la página da APROBADO: uniforme 1,0000 (error 0 %); halo redondo con variación 3,03 % en 4 direcciones a 45° y 3,97 % en 16 direcciones; 0 NaN; 20 cambios de tamaño sin fugas (7 texturas, 7 framebuffers y 1 programa, y 0 tras liberar); `gl.getError()` = 0; mediana 1,40 ms a 2560 × 1600 tras 200 calentamientos y 101 muestras con `readPixels` de 1 píxel.
+  No se tocó `simulador.js` ni los demás shaders; los 16 tests de Node siguen en verde. Sin dudas.
