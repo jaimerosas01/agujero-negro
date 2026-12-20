@@ -60,7 +60,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 |---|---|---|---|---|---|
 | F09 | Claude Code | hecha | F05 | `fisica/09-kerr.md`, `CONVENCIONES.md` | La luz en Kerr, validada con una integración independiente |
 | F10 | Claude Code | en curso | F09 | `fisica/10-disco-kerr.md` | Borde interior, velocidad, g y brillo del disco con giro |
-| T19 | OpenCode | pendiente | F09 | `referencia/kerr.py`, `referencia/test_kerr.py`, `referencia/generar_referencia_kerr.py`, `pruebas/referencia-kerr.json` | Ver especificación |
+| T19 | OpenCode | en revisión | F09 | `referencia/kerr.py`, `referencia/test_kerr.py`, `referencia/generar_referencia_kerr.py`, `pruebas/referencia-kerr.json` | Ver especificación |
 | T20 | Copilot | pendiente | T18 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js` | Ver especificación |
 | T21 | Claude Code | pendiente | F10 | `web/shaders/`, `web/js/kerr.js`; conexión en `web/js/simulador.js` al fusionar T20 | Con giro 0, la imagen actual; sombra de `fisica/09` §9.4 |
 | T22 | OpenCode | pendiente | T19, T21 | comparador CPU/GPU con giro | Se especifica al cerrar T21 |
@@ -254,3 +254,6 @@ Solo interfaz: hasta T21 el deslizador no cambia la imagen. No toques shaders ni
   No probado con `prefers-reduced-motion` activado ni en móvil físico; dudas: ninguna.
 - **Revisión de T17 (Claude Code):** aprobada con una corrección. Al bajar de nivel, las esquinas del filtro estaban a medio texel y no a uno: el halo iba a saltos, hasta 10 píxeles por detrás de un punto en movimiento. Ahora lo sigue con 0,1 píxeles de error. El tiempo no se ha podido confirmar: entre 1,6 ms (mínimo) y 4 ms (mediana), según la carga del equipo.
 - **Revisión de T18 (Claude Code):** aprobada con una corrección: al parar el gas desde un enlace con la resolución reducida, no volvía a ser completa. Se conecta el resplandor en `simulador.js` y `final.frag`, y «Cómo funciona» describe ya el gas que se atraviesa. Depende de T17: se fusiona después.
+- **T19 (OpenCode):** implementados `referencia/kerr.py` (§9.1 a §9.3 al pie de la letra), `referencia/test_kerr.py` y `referencia/generar_referencia_kerr.py`, que genera `pruebas/referencia-kerr.json` con 560 rayos (263 caen); dos ejecuciones dan el mismo SHA-256.
+  Aceptación: errores máximos por componente de 1,6e-9, 2,0e-9 y 3,5e-9; giro 0 frente a `integrador.py` en 24 rayos con error máximo 1,1e-9; 66/66 rayos del borde de la sombra correctos; conservación de |n| (6,0e-13) e invariante (1,0e-10) en 2444 pasos.
+  20 tests en verde; no se probó el paso H = 0,05 del shader (es de F09/T21) ni se tocó `integrador.py`; sin dudas.
