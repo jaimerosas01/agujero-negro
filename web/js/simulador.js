@@ -1,4 +1,5 @@
 import { crearTexturaGas } from "./gas.js";
+import { crearResplandor } from "./resplandor.js";
 import { escribirVista, leerVista } from "./vistas.js";
 
 const lienzo = document.getElementById("lienzo");
@@ -63,6 +64,7 @@ let texturaGas;
 let formatoLuz;
 let programaFinal;
 let uniformesFinal;
+let resplandor;
 let temporizadorResolucion;
 let fuentesShader = null;
 let contextoPerdido = false;
@@ -220,6 +222,9 @@ function aplicarVista(vista, actualizarUrl = true) {
   actualizarTemperatura();
   actualizarEstadoEfectos();
   actualizarValores();
+  if (!gasEnMovimiento()) {
+    alTerminarGesto(); // un enlace tambien puede parar el gas
+  }
   if (actualizarUrl) {
     alCambiarVista();
   } else {
@@ -309,8 +314,14 @@ function dibujar(ahora) {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.disable(gl.BLEND);
 
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const halo = resplandor.dibujar(acumulacion.textura, lienzo.width, lienzo.height);
+  gl.viewport(0, 0, lienzo.width, lienzo.height);
   gl.useProgram(programaFinal);
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, halo);
+  gl.uniform1i(uniformesFinal.resplandor, 1);
+  gl.uniform2f(uniformesFinal.resolucion, lienzo.width, lienzo.height);
+  gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, acumulacion.textura);
   gl.uniform1i(uniformesFinal.imagen, 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -585,9 +596,16 @@ void main() {
   acumulacion = null;
   texturaGas = subirTexturaGas();
   gl.bindVertexArray(gl.createVertexArray());
-  programa = enlazarPrograma(fuentesShader.fragmento);
+  // `programa` va el ultimo: hasta que existe, no se dibuja.
+  programa = null;
+  resplandor = await crearResplandor(gl);
   programaFinal = enlazarPrograma(fuentesShader.final);
-  uniformesFinal = { imagen: gl.getUniformLocation(programaFinal, "u_imagen") };
+  uniformesFinal = {
+    imagen: gl.getUniformLocation(programaFinal, "u_imagen"),
+    resplandor: gl.getUniformLocation(programaFinal, "u_resplandor"),
+    resolucion: gl.getUniformLocation(programaFinal, "u_resolucion")
+  };
+  programa = enlazarPrograma(fuentesShader.fragmento);
   uniformes = {
     resolucion: gl.getUniformLocation(programa, "u_resolucion"),
     desvio: gl.getUniformLocation(programa, "u_desvio"),

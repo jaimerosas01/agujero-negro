@@ -153,9 +153,9 @@
     <ol>
       <li>Se lanza un rayo en la dirección del píxel, tal como la mide un observador quieto en ese punto.</li>
       <li>Se avanza por la ecuación en pasos pequeños, hasta 400, con el método de Runge-Kutta de orden 4.</li>
-      <li>Si el rayo toca el disco, se pinta el color del gas en ese punto.</li>
-      <li>Si cae en el agujero, el píxel queda negro.</li>
-      <li>Si escapa, se pinta el cielo en la dirección en la que sale.</li>
+      <li>Si atraviesa el gas del disco, se va sumando la luz que emite cada tramo y restando la que tapa.</li>
+      <li>Si cae en el agujero, no se suma nada más: sin gas por el camino, el píxel queda negro.</li>
+      <li>Si escapa, se añade el cielo en la dirección en la que sale.</li>
     </ol>
     <p>En una pantalla de 1920 × 1080 son más de dos millones de rayos por imagen. Los calcula la tarjeta gráfica, muchos a la vez.</p>
 
@@ -175,6 +175,7 @@
       <li><strong>El gas tiene grosor y deja pasar algo de luz.</strong> El giro y el brillo medio salen de las ecuaciones; los remolinos, el grosor y la opacidad son decorativos: no se simula el gas.</li>
       <li><strong>La temperatura está elegida por estética.</strong> Con 4500 K se aprecian los tonos; un disco real puede estar a millones de grados y se vería blanco azulado.</li>
       <li><strong>El brillo es el de toda la energía emitida,</strong> no solo el de la luz visible.</li>
+      <li><strong>El resplandor</strong> de las zonas brillantes imita el de una cámara.</li>
       <li><strong>Las estrellas son inventadas</strong> y no cambian de color con la gravedad, solo de brillo.</li>
       <li><strong>La cámara está quieta.</strong> Alguien que cayera vería otra cosa.</li>
     </ul>

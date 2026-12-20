@@ -211,3 +211,5 @@ Empieza cuando T16 esté `hecha`. No cambies ningún shader ni `gas.js`.
 - **T18 (Copilot):** añadida la casilla de movimiento, el control por barra espaciadora, la preferencia del sistema y su estado en enlaces; actualizados README y explicación del gas.
   17 tests de JavaScript en verde; en Chromium local funcionan ratón, teclado y enlace, y al parar se dibujan 48 fotogramas de refinado y luego ninguno.
   No probado con `prefers-reduced-motion` activado ni en móvil físico; dudas: ninguna.
+- **Revisión de T17 (Claude Code):** aprobada con una corrección. Al bajar de nivel, las esquinas del filtro estaban a medio texel y no a uno: el halo iba a saltos, hasta 10 píxeles por detrás de un punto en movimiento. Ahora lo sigue con 0,1 píxeles de error. El tiempo no se ha podido confirmar: entre 1,6 ms (mínimo) y 4 ms (mediana), según la carga del equipo.
+- **Revisión de T18 (Claude Code):** aprobada con una corrección: al parar el gas desde un enlace con la resolución reducida, no volvía a ser completa. Se conecta el resplandor en `simulador.js` y `final.frag`, y «Cómo funciona» describe ya el gas que se atraviesa. Depende de T17: se fusiona después.
