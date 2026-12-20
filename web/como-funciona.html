@@ -108,13 +108,13 @@
     </nav>
 
     <h1>Cómo funciona el simulador</h1>
-    <p>La imagen no es un dibujo. Para cada píxel se calcula el camino de un rayo de luz por el espacio-tiempo curvo que rodea a un agujero negro sin rotación, y se pinta lo que ese rayo encuentra.</p>
+    <p>La imagen no es un dibujo. Para cada píxel se calcula el camino de un rayo de luz por el espacio-tiempo curvo que rodea a un agujero negro, y se pinta lo que ese rayo encuentra.</p>
 
     <h2>Qué estás viendo</h2>
     <p>Esto es lo que aparece en la <a href="./simulador.html#r=40&amp;inclinacion=80">vista inicial</a>, casi de canto:</p>
     <dl>
       <dt>La sombra negra</dt>
-      <dd>Son las direcciones en las que la luz habría tenido que salir del agujero. Desde lejos se ve unas 2,6 veces más ancha que el horizonte, porque el agujero también atrapa los rayos que pasan cerca.</dd>
+      <dd>Son las direcciones en las que la luz habría tenido que salir del agujero. Sin giro, desde lejos se ve unas 2,6 veces más ancha que el horizonte, porque el agujero también atrapa los rayos que pasan cerca.</dd>
       <dt>El arco de encima</dt>
       <dd>Es la parte del disco que está <em>detrás</em> del agujero. Su luz sale hacia arriba, se dobla y llega a la cámara.</dd>
       <dt>La franja de debajo y el anillo fino</dt>
@@ -126,10 +126,10 @@
     </dl>
 
     <h2>La luz se curva</h2>
-    <p>La luz sigue siempre el camino más recto posible, pero cerca de una masa el propio espacio-tiempo está curvado. En esta página las distancias se miden en masas del agujero: el <strong>horizonte</strong> está en r = 2. Para un agujero con la masa del Sol, eso son unos 3 km.</p>
-    <p>Si u = 1/r es el inverso de la distancia y φ el ángulo recorrido, el camino de cada rayo cumple:</p>
+    <p>La luz sigue siempre el camino más recto posible, pero cerca de una masa el propio espacio-tiempo está curvado. En esta página las distancias se miden en masas del agujero: sin giro, el <strong>horizonte</strong> está en r = 2. Para un agujero sin giro con la masa del Sol, eso son unos 3 km.</p>
+    <p>Sin giro, si u = 1/r es el inverso de la distancia y φ el ángulo recorrido, el camino de cada rayo cumple:</p>
     <p class="formula"><i>u</i>″ + <i>u</i> = 3<i>u</i><sup>2</sup></p>
-    <p>Sin el término de la derecha, la solución es una línea recta. Ese 3u² es toda la gravedad de la imagen.</p>
+    <p>Sin el término de la derecha, la solución es una línea recta. En el caso sin giro, ese 3u² recoge la desviación debida a la gravedad.</p>
 
     <figure>
       <svg viewBox="-14 -9 28 18" role="img" aria-labelledby="titulo-figura">
@@ -138,12 +138,12 @@
         <circle r="3" fill="none" stroke="#a7b3ca" stroke-width="0.06" stroke-dasharray="0.25 0.25"></circle>
         <circle r="2" fill="#020307" stroke="#a7b3ca" stroke-width="0.06"></circle>
       </svg>
-      <figcaption>Rayos paralelos que llegan desde la izquierda. Los azules caen y los naranjas escapan. El círculo negro es el horizonte (r = 2) y el de trazos, la esfera de fotones (r = 3). Tu navegador los acaba de calcular con el mismo código que la <a href="./index.html">vista 2D</a>.</figcaption>
+      <figcaption>Rayos paralelos que llegan desde la izquierda, en el caso sin giro. Los azules caen y los naranjas escapan. El círculo negro es el horizonte (r = 2) y el de trazos, la esfera de fotones (r = 3). Tu navegador los acaba de calcular con el mismo código que la <a href="./index.html">vista 2D</a>.</figcaption>
     </figure>
 
-    <p>Lo que decide el destino de un rayo es la distancia a la que habría pasado del centro sin gravedad, el <strong>parámetro de impacto</strong> b:</p>
+    <p>Sin giro, lo que decide el destino de un rayo es la distancia a la que habría pasado del centro sin gravedad, el <strong>parámetro de impacto</strong> b:</p>
     <ul>
-      <li>Si b es menor que 3√3 ≈ 5,196, el rayo cae. Ese límite es el borde de la sombra.</li>
+      <li>Si b es menor que 3√3 ≈ 5,196, el rayo cae. Sin giro, ese límite es el borde de la sombra.</li>
       <li>Si es mayor, escapa desviado. Lejos del agujero el ángulo es 4/b, el doble de lo que predice la gravedad de Newton.</li>
       <li>Justo en el límite, la luz se enrolla en r = 3, la <strong>esfera de fotones</strong>. Es una órbita inestable: cualquier desvío la saca de ahí.</li>
     </ul>
@@ -157,22 +157,27 @@
       <li>Si cae en el agujero, no se suma nada más: sin gas por el camino, el píxel queda negro.</li>
       <li>Si escapa, se añade el cielo en la dirección en la que sale.</li>
     </ol>
+    <p>Sin giro, cada rayo se mueve en un plano y basta la ecuación de arriba. Cuando el agujero gira, el espacio arrastra la luz fuera de ese plano y el rayo se sigue en tres dimensiones, con otras ecuaciones.</p>
     <p>En una pantalla de 1920 × 1080 son más de dos millones de rayos por imagen. Los calcula la tarjeta gráfica, muchos a la vez.</p>
 
     <h2>El disco brilla más por un lado</h2>
-    <p>El disco es gas en órbita. Empieza en r = 6, porque más adentro no hay órbitas estables y el gas cae. En ese borde se mueve a la <strong>mitad de la velocidad de la luz</strong>, y eso cambia lo que se ve:</p>
+    <p>El disco es gas en órbita. Sin giro, empieza en r = 6, porque más adentro no hay órbitas estables y el gas cae. En ese borde se mueve a la <strong>mitad de la velocidad de la luz</strong>, y eso cambia lo que se ve:</p>
     <ul>
       <li><strong>Doppler:</strong> la luz del gas que se acerca llega más azul y más intensa, y la del que se aleja, más roja y más débil.</li>
       <li><strong>Corrimiento gravitatorio:</strong> toda la luz pierde energía al alejarse del agujero.</li>
     </ul>
-    <p>Los dos se juntan en un número g, que multiplica la frecuencia de la luz. El brillo cambia como g⁴, así que pequeñas diferencias se notan mucho: con el disco de canto y visto desde muy lejos, el borde interior brilla 81 veces más por un lado que por el otro. En la pantalla la diferencia parece menor, porque los brillos altos se comprimen para que quepan.</p>
+    <p>Los dos se juntan en un número g, que multiplica la frecuencia de la luz. El brillo cambia como g⁴, así que pequeñas diferencias se notan mucho: sin giro, con el disco de canto y visto desde muy lejos, el borde interior brilla 81 veces más por un lado que por el otro. En la pantalla la diferencia parece menor, porque los brillos altos se comprimen para que quepan.</p>
     <p>Compara la imagen <a href="./simulador.html#r=40&amp;inclinacion=80">con Doppler</a> y <a href="./simulador.html#r=40&amp;inclinacion=80&amp;doppler=0">sin Doppler</a>. En la película <cite>Interstellar</cite> se quitó este efecto a propósito, y por eso su disco es igual de brillante por los dos lados.</p>
+
+    <h2>Si el agujero gira</h2>
+    <p>El agujero arrastra el espacio a su alrededor, y con él la luz. El gas del disco gira en el mismo sentido que el agujero. Ese arrastre aplana la sombra por el lado que se acerca a la cámara, y se nota más cuanto más de canto se mira. El borde interior del disco pasa de r = 6 sin giro a aproximadamente r = 2,3 con giro 0,9 y r = 1,5 con giro 0,99. Tan cerca, el gas va más deprisa y el efecto Doppler hace que el lado que se acerca destaque aún más.</p>
+    <p>Compara el <a href="./simulador.html#r=25&amp;inclinacion=80&amp;giro=0">caso sin giro</a> con el <a href="./simulador.html#r=25&amp;inclinacion=80&amp;giro=0.95">giro rápido</a>.</p>
 
     <h2>Qué es real y qué no</h2>
     <p>Los caminos de la luz, la forma de la imagen, la velocidad del gas y los corrimientos salen de la relatividad general. Esto otro son simplificaciones o elecciones:</p>
     <ul>
-      <li><strong>El agujero no gira.</strong> Los reales giran, y eso deforma la sombra y acerca el disco.</li>
-      <li><strong>El gas tiene grosor y deja pasar algo de luz.</strong> El giro y el brillo medio salen de las ecuaciones; los remolinos, el grosor y la opacidad son decorativos: no se simula el gas.</li>
+      <li><strong>El giro se puede elegir hasta 0,99, y el disco gira siempre en el mismo sentido que el agujero.</strong></li>
+      <li><strong>El gas tiene grosor y deja pasar algo de luz.</strong> La velocidad y el brillo medio salen de las ecuaciones; los remolinos, el grosor y la opacidad son decorativos: no se simula el gas.</li>
       <li><strong>La temperatura está elegida por estética.</strong> Con 4500 K se aprecian los tonos; un disco real puede estar a millones de grados y se vería blanco azulado.</li>
       <li><strong>El brillo es el de toda la energía emitida,</strong> no solo el de la luz visible.</li>
       <li><strong>El resplandor</strong> de las zonas brillantes imita el de una cámara.</li>
@@ -199,6 +204,8 @@
       <li><a href="https://github.com/jaimerosas01/agujero-negro/blob/main/fisica/06-disco.md">El disco de acreción</a></li>
       <li><a href="https://github.com/jaimerosas01/agujero-negro/blob/main/fisica/07-corrimiento.md">Corrimiento al rojo, Doppler y color</a></li>
       <li><a href="https://github.com/jaimerosas01/agujero-negro/blob/main/fisica/08-volumen.md">El gas con grosor</a></li>
+      <li><a href="https://github.com/jaimerosas01/agujero-negro/blob/main/fisica/09-kerr.md">La luz alrededor de un agujero que gira</a></li>
+      <li><a href="https://github.com/jaimerosas01/agujero-negro/blob/main/fisica/10-disco-kerr.md">El disco alrededor de un agujero que gira</a></li>
     </ol>
     <p>La primera imagen calculada de un agujero negro con disco la publicó Jean-Pierre Luminet en 1979. El cálculo de <cite>Interstellar</cite>, con un agujero que gira, está explicado en <a href="https://arxiv.org/abs/1502.03808">un artículo de sus autores</a> (en inglés). El código de este simulador está en <a href="https://github.com/jaimerosas01/agujero-negro">GitHub</a>.</p>
   </main>
