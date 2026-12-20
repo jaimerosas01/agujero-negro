@@ -2,7 +2,8 @@
 precision highp float;
 precision highp int;
 
-// Un rayo de luz por pixel, integrado hacia atras en Schwarzschild.
+// Un rayo de luz por pixel, integrado hacia atras en el tiempo. Sin giro, cada rayo va
+// en un plano (Schwarzschild, aqui); con giro se sigue en 3D (Kerr, kerr.glsl).
 // Fisica: fisica/04-camara.md (del pixel al cielo), fisica/05-integracion.md,
 // fisica/06-disco.md (cruces y brillo), fisica/07-corrimiento.md (factor g) y
 // fisica/08-volumen.md (gas con grosor).
@@ -25,6 +26,7 @@ uniform bool u_doppler;
 uniform bool u_corrimiento_grav;
 uniform float u_temperatura;
 uniform float u_exposicion;
+uniform float u_giro;
 
 out vec4 colorSalida;
 
@@ -32,7 +34,6 @@ const float H_MAX = 0.05;
 const float U_CAPTURA = 1.0 / 2.0001;
 const float SENO_MINIMO = 1e-4;
 const float PI = 3.141592653589793;
-const float FLUJO_MAX = 1.14589473e-4;
 
 const int ESCAPA = 0;
 const int CAE = 1;
@@ -55,24 +56,23 @@ vec2 pasoRK4(vec2 e, float h) {
   return e + h / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4);
 }
 
-// Brillo propio del disco, F(r) / F_max (fisica/06, seccion 6.4).
-float flujoDisco(float r) {
-  const float R3 = 1.7320508075688772;
-  const float R6 = 2.449489742783178;
-  float s = sqrt(r);
-  float corchete = s - R6
-    + 0.5 * R3 * log((s + R3) * (R6 - R3) / ((s - R3) * (R6 + R3)));
-  return max(corchete, 0.0) / ((r - 3.0) * r * r * s * FLUJO_MAX);
-}
-
-// Frecuencia observada entre emitida (fisica/07, secciones 7.2 y 7.3).
-float factorG(float r, float giro) {
+// Frecuencia observada entre emitida (fisica/07 y fisica/10, seccion 10.2).
+// xi es el momento angular del foton entre su energia.
+float factorG(float r, float xi) {
+  float a2 = u_giro * u_giro;
+  float raiz3 = r * sqrt(r);
+  float delta = r * r - 2.0 * r + a2;
+  float area = (r * r + a2) * (r * r + a2) - a2 * delta;
+  float c = cos(u_camara_inclinacion);
+  float camara = sqrt(1.0 - 2.0 * u_camara_r / (u_camara_r * u_camara_r + a2 * c * c));
+  float lapso = r * sqrt(delta / area);
   float g = 1.0;
   if (u_corrimiento_grav) {
-    g *= sqrt((1.0 - 2.0 / r) / (1.0 - 2.0 / u_camara_r));
+    g *= lapso / camara;
   }
   if (u_doppler) {
-    g *= sqrt((1.0 - 3.0 / r) / (1.0 - 2.0 / r)) / (1.0 + giro / (r * sqrt(r)));
+    g *= sqrt(1.0 - 3.0 / r + 2.0 * u_giro / raiz3)
+      / (lapso * (1.0 + u_giro / raiz3) * (1.0 - xi / (raiz3 + u_giro)));
   }
   return g;
 }
@@ -84,9 +84,11 @@ float azarPixel() {
     + 0.618033989 * u_semilla);
 }
 
+//@incluir kerr.glsl
+
 // Recorre el gas entre los angulos desde y hasta, dentro del paso [phi, phi + h].
 void recorrerGas(vec2 e, vec2 n, float h, float phi, float desde, float hasta,
-    vec3 e1, vec3 e2, float invB2, float giro, float azar,
+    vec3 e1, vec3 e2, float invB2, float xi, float azar,
     inout int muestras, inout vec3 luz, inout float transmitancia) {
   float t = (desde - phi) / h;
   float fin = (hasta - phi) / h;
@@ -117,14 +119,14 @@ void recorrerGas(vec2 e, vec2 n, float h, float phi, float desde, float hasta,
     float angulo = phi + (t + 0.5 * dt) * h;
     vec3 posicion = r * (cos(angulo) * e1 + sin(angulo) * e2);
     float pixel = 2.0 * tan(0.5 * u_fov) / u_resolucion.y * length(posicion - u_camara_r * e1);
-    muestraGas(posicion, r, dlDphi * h * dt, giro, pixel, luz, transmitancia);
+    muestraGas(posicion, r, dlDphi * h * dt, xi, pixel, luz, transmitancia);
     t += dt;
   }
 }
 
 // Mismo algoritmo que fisica/05, sin r minimo ni lista de puntos. El gas ocupa
 // |z| / r < DISCO_SENO_MAX, es decir, un intervalo de angulos alrededor de cada cruce.
-int trazarRayo(float u0, float du0, vec3 e1, vec3 e2, float giro,
+int trazarRayo(float u0, float du0, vec3 e1, vec3 e2, float xi,
     out float phiFinal, out vec3 luz, out float transmitancia) {
   luz = vec3(0.0);
   transmitancia = 1.0;
@@ -149,7 +151,7 @@ int trazarRayo(float u0, float du0, vec3 e1, vec3 e2, float giro,
         float desde = max(phi, phiCruce - semiancho);
         float hasta = min(phi + h, phiCruce + semiancho);
         if (desde < hasta) {
-          recorrerGas(e, n, h, phi, desde, hasta, e1, e2, invB2, giro, azar,
+          recorrerGas(e, n, h, phi, desde, hasta, e1, e2, invB2, xi, azar,
             muestras, luz, transmitancia);
         }
         if (phi + h < phiCruce + semiancho) {
@@ -193,9 +195,10 @@ int mirar(vec3 n, vec3 radial, out vec3 d, out vec3 luz, out float transmitancia
   vec3 e2 = p / sinA;
   float u0 = 1.0 / u_camara_r;
   float du0 = u0 * sqrt(1.0 - 2.0 * u0) * cosA / sinA;
-  float giro = u_camara_r * sinA / sqrt(1.0 - 2.0 * u0) * (radial.x * e2.y - radial.y * e2.x);
+  // Menos: el foton real recorre el camino al reves (fisica/07, seccion 7.2).
+  float xi = -u_camara_r * sinA / sqrt(1.0 - 2.0 * u0) * (radial.x * e2.y - radial.y * e2.x);
   float phiFinal;
-  int fin = trazarRayo(u0, du0, radial, e2, giro, phiFinal, luz, transmitancia);
+  int fin = trazarRayo(u0, du0, radial, e2, xi, phiFinal, luz, transmitancia);
   d = cos(phiFinal) * radial + sin(phiFinal) * e2;
   return fin;
 }
@@ -219,12 +222,19 @@ void main() {
   vec3 d;
   vec3 luz;
   float transmitancia;
-  int fin = mirar(n, radial, d, luz, transmitancia);
+  int fin;
+  if (u_giro > 0.0) {
+    vec3 local = vec3(dot(n, radial), dot(n, derecha), dot(n, arriba));
+    fin = mirarKerr(local, d, luz, transmitancia);
+  } else {
+    fin = mirar(n, radial, d, luz, transmitancia);
+  }
   vec3 color = vec3(0.0);
   if (fin == ESCAPA) {
     color = colorCielo(d, u_ver_cielo, u_ver_rejilla) * u_exposicion;
     if (u_corrimiento_grav) {
-      float f = 1.0 - 2.0 / u_camara_r;
+      float f = 1.0 - 2.0 * u_camara_r
+        / (u_camara_r * u_camara_r + u_giro * u_giro * ci * ci);
       color /= f * f; // g^4 de una camara quieta (fisica/07, seccion 7.6)
     }
   } else if (fin == SIN_PASOS) {

@@ -59,12 +59,12 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | ID | Agente | Estado | Depende de | Ficheros | Aceptación |
 |---|---|---|---|---|---|
 | F09 | Claude Code | hecha | F05 | `fisica/09-kerr.md`, `CONVENCIONES.md` | La luz en Kerr, validada con una integración independiente |
-| F10 | Claude Code | en curso | F09 | `fisica/10-disco-kerr.md` | Borde interior, velocidad, g y brillo del disco con giro |
+| F10 | Claude Code | hecha | F09 | `fisica/10-disco-kerr.md` | Borde interior, velocidad, g y brillo del disco con giro |
 | T19 | OpenCode | pendiente | F09 | `referencia/kerr.py`, `referencia/test_kerr.py`, `referencia/generar_referencia_kerr.py`, `pruebas/referencia-kerr.json` | Ver especificación |
 | T20 | Copilot | pendiente | T18 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js` | Ver especificación |
-| T21 | Claude Code | pendiente | F10 | `web/shaders/`, `web/js/kerr.js`; conexión en `web/js/simulador.js` al fusionar T20 | Con giro 0, la imagen actual; sombra de `fisica/09` §9.4 |
-| T22 | OpenCode | pendiente | T19, T21 | comparador CPU/GPU con giro | Se especifica al cerrar T21 |
-| T23 | Copilot | pendiente | T20, T21 | `web/como-funciona.html`, `README.md` | Se especifica al cerrar T21 |
+| T21 | Claude Code | hecha | F10 | `web/shaders/`, `web/js/kerr.js`; conexión en `web/js/simulador.js` al fusionar T20 | Con giro 0, la imagen actual; sombra de `fisica/09` §9.4 |
+| T22 | OpenCode | pendiente | T19, T21 | `web/js/comparador.js`, `web/pruebas/comparador.html`, `web/js/kerr.test.js` | Ver especificación |
+| T23 | Copilot | pendiente | T20, T21 | `web/como-funciona.html`, `README.md` | Ver especificación |
 
 ## Especificaciones
 
@@ -193,6 +193,23 @@ Solo interfaz: hasta T21 el deslizador no cambia la imagen. No toques shaders ni
 - El título de la página y del panel pasa a «Simulador de agujero negro».
 - **Aceptación:** tests en verde; funciona con ratón, teclado y enlace; un enlace sin `giro` deja el deslizador en 0; sin errores en consola; la imagen no cambia.
 
+### T22 — Comparador con giro (OpenCode)
+Empieza cuando T19 y T21 estén `hecha`. No cambies shaders, `kerr.js` ni ninguna tolerancia de las vistas actuales.
+
+- **Comparador:** añade cuatro vistas con giro, con la CPU en `trazarRayoKerr` (hMax = 0,01) y `direccionLocal`, y la GPU con `u_giro`. (r; inclinación; acimut; fov; giro): (30; 1.4; 0; 1.05; 0.9), (6; 0.3; 2; 1.8; 0.5), (40; 1.57; 4; 1.05; 0.99), (3.5; 2.5; 1; 2.8; 0.95). La dirección de la CPU sale con la cámara en acimut 0: gírala alrededor de z. Las cuatro vistas actuales siguen usando `fisica.js` con giro 0.
+- **Tolerancias con giro:** como mucho 2 capturas distintas, ningún píxel sin pasos, el 99 % de las direcciones por debajo de 2e-4 y ninguna por encima de 1e-2.
+- **Tabla:** columna nueva con el giro. El resumen cuenta las ocho vistas.
+- **`kerr.test.js`:** añade un test que recorre `pruebas/referencia-kerr.json` y comprueba `cae` y `d` (±1e-7) con `trazarRayoKerr`.
+- **Aceptación:** 8 de 8 vistas. Comprueba que detecta errores: cambia a mano el signo del arrastre en `kerr.glsl`, mira que falla y deshazlo.
+
+### T23 — El giro en la página y el README (Copilot)
+Empieza cuando T20 y T21 estén `hecha`. Fuentes: `fisica/09-kerr.md` y `fisica/10-disco-kerr.md`.
+
+- **`como-funciona.html`:** sección nueva «Si el agujero gira», detrás de «El disco brilla más por un lado», de 4-6 frases y sin fórmulas: el espacio arrastra la luz y el gas; la sombra se aplana por el lado que se acerca; el disco llega mucho más cerca (r = 6 sin giro, 2,3 con 0,9 y 1,5 con 0,99); y por eso el lado brillante lo es aún más. Con dos enlaces al simulador, con giro 0 y 0,95 (`#r=25&inclinacion=80&giro=0.95`).
+- En «Qué se simplifica», cambia «El agujero no gira»: ahora se puede elegir, hasta 0,99, y el disco gira siempre en el mismo sentido. Corrige lo que diga que el disco empieza siempre en r = 6 o que cada rayo va en un plano. Añade los dos ficheros a la lista de enlaces.
+- **`README.md`:** el giro en la lista de lo que se puede hacer y en «Simplificaciones».
+- **Aceptación:** los enlaces funcionan; ninguna frase contradice a `fisica/`.
+
 ## Notas
 - **T00 (Claude Code):** creados el repositorio local y los ficheros comunes. En el plan, `fisica/05` y T12 pasan a la fase 1, y se corrigen el test de 4/b y el motivo del paso adaptativo. En `AGENTS.md`, el comando de tests de Node usa un patrón (con el directorio falla en Node 22) y se añade el entorno `.venv`, porque numpy no está instalado.
 - **F01, F02, F03, F05 (Claude Code):** escritas. El algoritmo de `fisica/05` está probado con un prototipo contra la integral elíptica exacta. El término de segundo orden de `fisica/03` se cita sin derivar, pero coincide con el cálculo numérico.
@@ -254,3 +271,6 @@ Solo interfaz: hasta T21 el deslizador no cambia la imagen. No toques shaders ni
   No probado con `prefers-reduced-motion` activado ni en móvil físico; dudas: ninguna.
 - **Revisión de T17 (Claude Code):** aprobada con una corrección. Al bajar de nivel, las esquinas del filtro estaban a medio texel y no a uno: el halo iba a saltos, hasta 10 píxeles por detrás de un punto en movimiento. Ahora lo sigue con 0,1 píxeles de error. El tiempo no se ha podido confirmar: entre 1,6 ms (mínimo) y 4 ms (mediana), según la carga del equipo.
 - **Revisión de T18 (Claude Code):** aprobada con una corrección: al parar el gas desde un enlace con la resolución reducida, no volvía a ser completa. Se conecta el resplandor en `simulador.js` y `final.frag`, y «Cómo funciona» describe ya el gas que se atraviesa. Depende de T17: se fusiona después.
+- **F10, T21 (Claude Code):** disco y shader con giro. Con giro 0 se mantiene el trazado en un plano; con giro, `kerr.glsl` sigue cada rayo en 3D. La imagen sin giro no cambia y las dos rutas coinciden cuando el giro tiende a 0 (`fisica/10` §10.5). Cuatro vistas con giro contra la CPU, sin capturas distintas; comparador actual, 4 de 4; tests nuevos en `kerr.test.js`.
+  A 2560 × 1600 en un Apple M3, va a unos 57 fotogramas por segundo con cualquier giro. Falta el deslizador (T20): hasta entonces el giro vale 0 en la web.
+  Por los huecos del gas se ve a veces la cara de abajo del disco, muy brillante: es correcto.

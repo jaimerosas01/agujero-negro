@@ -40,7 +40,7 @@ async function cargarTexto(ruta) {
   return respuesta.text();
 }
 
-function prepararShaderFragmento(fuente, fuenteColor, fuenteDisco) {
+function prepararShaderFragmento(fuente, fuenteColor, fuenteDisco, fuenteKerr) {
   const marcador = "//@incluir cielo.glsl";
   exigir(
     fuente.split(marcador).length === 2,
@@ -57,10 +57,16 @@ function prepararShaderFragmento(fuente, fuenteColor, fuenteDisco) {
     fuente.split(marcadorDisco).length === 2,
     `No se encontro exactamente una inclusion de ${marcadorDisco}.`
   );
+  const marcadorKerr = "//@incluir kerr.glsl";
+  exigir(
+    fuente.split(marcadorKerr).length === 2,
+    `No se encontro exactamente una inclusion de ${marcadorKerr}.`
+  );
   let preparada = fuente
     .replace(marcador, stubCielo)
     .replace(marcadorColor, () => fuenteColor)
-    .replace(marcadorDisco, () => fuenteDisco);
+    .replace(marcadorDisco, () => fuenteDisco)
+    .replace(marcadorKerr, () => fuenteKerr);
 
   const salidaFinal = /^  colorSalida = vec4\(clamp\(color, 0\.0, 1000\.0\), 1\.0\);$/gm;
   const coincidencias = [...preparada.matchAll(salidaFinal)];
@@ -262,12 +268,13 @@ function agregarFila(resultado) {
 async function iniciar() {
   exigir(gl, "Este navegador no ofrece WebGL2.");
   exigir(gl.getExtension("EXT_color_buffer_float"), "Falta la extension EXT_color_buffer_float.");
-  const [fuenteRayo, fuenteColor, fuenteDisco] = await Promise.all([
+  const [fuenteRayo, fuenteColor, fuenteDisco, fuenteKerr] = await Promise.all([
     cargarTexto("../shaders/rayo.frag"),
     cargarTexto("../shaders/color.glsl"),
-    cargarTexto("../shaders/disco.glsl")
+    cargarTexto("../shaders/disco.glsl"),
+    cargarTexto("../shaders/kerr.glsl")
   ]);
-  const fuenteFragmento = prepararShaderFragmento(fuenteRayo, fuenteColor, fuenteDisco);
+  const fuenteFragmento = prepararShaderFragmento(fuenteRayo, fuenteColor, fuenteDisco, fuenteKerr);
   const programa = crearPrograma(fuenteFragmento);
   const { textura, framebuffer } = crearDestinoGPU();
   const resultados = [];
