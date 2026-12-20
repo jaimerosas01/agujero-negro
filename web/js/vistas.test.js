@@ -13,7 +13,8 @@ test("la vista se conserva al escribirla y leerla", () => {
     rejilla: true,
     disco: true,
     doppler: false,
-    corrimientoGrav: true
+    corrimientoGrav: true,
+    movimiento: false
   };
 
   assert.deepEqual(leerVista(escribirVista(vista)), vista);
@@ -35,7 +36,8 @@ test("la lectura tolera valores ausentes, no numericos y no finitos", () => {
     rejilla: false,
     disco: true,
     doppler: true,
-    corrimientoGrav: true
+    corrimientoGrav: true,
+    movimiento: null
   });
 });
 
@@ -49,7 +51,8 @@ test("limita los valores fuera de rango y normaliza el acimut", () => {
     rejilla: false,
     disco: true,
     doppler: true,
-    corrimientoGrav: true
+    corrimientoGrav: true,
+    movimiento: null
   });
 });
 
@@ -63,7 +66,8 @@ test("acepta los extremos de todos los rangos", () => {
     rejilla: false,
     disco: true,
     doppler: true,
-    corrimientoGrav: true
+    corrimientoGrav: true,
+    movimiento: null
   });
   assert.deepEqual(leerVista("r=100&inclinacion=180&acimut=359&temperatura=20000"), {
     r: 100,
@@ -74,7 +78,8 @@ test("acepta los extremos de todos los rangos", () => {
     rejilla: false,
     disco: true,
     doppler: true,
-    corrimientoGrav: true
+    corrimientoGrav: true,
+    movimiento: null
   });
 });
 
@@ -88,6 +93,14 @@ test("una vista parcial conserva los valores iniciales que faltan", () => {
     rejilla: true,
     disco: false,
     doppler: true,
-    corrimientoGrav: true
+    corrimientoGrav: true,
+    movimiento: null
   });
+});
+
+test("la vista serializa el movimiento y devuelve null si el enlace lo omite", () => {
+  assert.match(escribirVista({ movimiento: true }), /(?:^|&)movimiento=1$/);
+  assert.equal(leerVista("movimiento=1").movimiento, true);
+  assert.equal(leerVista("#movimiento=0").movimiento, false);
+  assert.equal(leerVista("r=50").movimiento, null);
 });

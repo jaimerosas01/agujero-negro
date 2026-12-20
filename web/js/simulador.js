@@ -1,4 +1,5 @@
 import { crearTexturaGas } from "./gas.js";
+import { crearResplandor } from "./resplandor.js";
 import { escribirVista, leerVista } from "./vistas.js";
 
 const lienzo = document.getElementById("lienzo");
@@ -7,6 +8,7 @@ const cajaError = document.getElementById("error");
 const casillaCielo = document.getElementById("ver-cielo");
 const casillaRejilla = document.getElementById("ver-rejilla");
 const casillaDisco = document.getElementById("ver-disco");
+const casillaMovimiento = document.getElementById("movimiento");
 const casillaDoppler = document.getElementById("efecto-doppler");
 const casillaCorrimientoGrav = document.getElementById("efecto-gravitatorio");
 const panel = document.getElementById("panel");
@@ -33,6 +35,7 @@ const MEZCLA_ANIMADA = 0.25;
 const MASAS_POR_SEGUNDO = 3;
 const PASO_ANGULAR_TECLADO = 2 * Math.PI / 180;
 const PASO_DISTANCIA_TECLADO = 0.05;
+const MOVIMIENTO_INICIAL = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const disco = { rInt: 6, rExt: 20, temperatura: 4500 };
 const efectos = { doppler: true, corrimientoGrav: true };
 
@@ -55,12 +58,13 @@ let ultimoFotograma = null;
 let tiemposFotograma = [];
 let muestras = 0;
 let tiempoGas = 0;
-let animado = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let animado = MOVIMIENTO_INICIAL;
 let acumulacion = null;
 let texturaGas;
 let formatoLuz;
 let programaFinal;
 let uniformesFinal;
+let resplandor;
 let temporizadorResolucion;
 let fuentesShader = null;
 let contextoPerdido = false;
@@ -99,6 +103,7 @@ function actualizarTemperatura() {
 
 function actualizarEstadoEfectos() {
   casillaDoppler.disabled = !casillaDisco.checked;
+  casillaMovimiento.disabled = !casillaDisco.checked;
 }
 
 function valorDeDistancia(radio) {
@@ -128,7 +133,8 @@ function estadoVista() {
     rejilla: casillaRejilla.checked,
     disco: casillaDisco.checked,
     doppler: casillaDoppler.checked,
-    corrimientoGrav: casillaCorrimientoGrav.checked
+    corrimientoGrav: casillaCorrimientoGrav.checked,
+    movimiento: animado
   };
 }
 
@@ -190,6 +196,15 @@ function alCambiarVista(esGesto = false) {
   programarActualizacionVista();
 }
 
+function cambiarMovimiento() {
+  animado = casillaMovimiento.checked;
+  muestras = 0;
+  if (!gasEnMovimiento()) {
+    alTerminarGesto();
+  }
+  alCambiarVista();
+}
+
 function aplicarVista(vista, actualizarUrl = true) {
   camara.r = vista.r;
   camara.inclinacion = vista.inclinacion * Math.PI / 180;
@@ -198,6 +213,8 @@ function aplicarVista(vista, actualizarUrl = true) {
   casillaCielo.checked = vista.cielo;
   casillaRejilla.checked = vista.rejilla;
   casillaDisco.checked = vista.disco;
+  animado = vista.movimiento ?? MOVIMIENTO_INICIAL;
+  casillaMovimiento.checked = animado;
   casillaDoppler.checked = vista.doppler;
   casillaCorrimientoGrav.checked = vista.corrimientoGrav;
   efectos.doppler = vista.doppler;
@@ -205,6 +222,9 @@ function aplicarVista(vista, actualizarUrl = true) {
   actualizarTemperatura();
   actualizarEstadoEfectos();
   actualizarValores();
+  if (!gasEnMovimiento()) {
+    alTerminarGesto(); // un enlace tambien puede parar el gas
+  }
   if (actualizarUrl) {
     alCambiarVista();
   } else {
@@ -294,8 +314,14 @@ function dibujar(ahora) {
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.disable(gl.BLEND);
 
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const halo = resplandor.dibujar(acumulacion.textura, lienzo.width, lienzo.height);
+  gl.viewport(0, 0, lienzo.width, lienzo.height);
   gl.useProgram(programaFinal);
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, halo);
+  gl.uniform1i(uniformesFinal.resplandor, 1);
+  gl.uniform2f(uniformesFinal.resolucion, lienzo.width, lienzo.height);
+  gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, acumulacion.textura);
   gl.uniform1i(uniformesFinal.imagen, 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -455,6 +481,15 @@ function alPulsarTecla(evento) {
     return;
   }
 
+  if (evento.code === "Space") {
+    evento.preventDefault();
+    if (!evento.repeat && !casillaMovimiento.disabled) {
+      casillaMovimiento.checked = !casillaMovimiento.checked;
+      cambiarMovimiento();
+    }
+    return;
+  }
+
   let cambio = false;
 
   if (evento.key === "ArrowLeft") {
@@ -561,9 +596,16 @@ void main() {
   acumulacion = null;
   texturaGas = subirTexturaGas();
   gl.bindVertexArray(gl.createVertexArray());
-  programa = enlazarPrograma(fuentesShader.fragmento);
+  // `programa` va el ultimo: hasta que existe, no se dibuja.
+  programa = null;
+  resplandor = await crearResplandor(gl);
   programaFinal = enlazarPrograma(fuentesShader.final);
-  uniformesFinal = { imagen: gl.getUniformLocation(programaFinal, "u_imagen") };
+  uniformesFinal = {
+    imagen: gl.getUniformLocation(programaFinal, "u_imagen"),
+    resplandor: gl.getUniformLocation(programaFinal, "u_resplandor"),
+    resolucion: gl.getUniformLocation(programaFinal, "u_resolucion")
+  };
+  programa = enlazarPrograma(fuentesShader.fragmento);
   uniformes = {
     resolucion: gl.getUniformLocation(programa, "u_resolucion"),
     desvio: gl.getUniformLocation(programa, "u_desvio"),
@@ -615,8 +657,12 @@ async function iniciar() {
   lienzo.addEventListener("wheel", alUsarRueda, { passive: false });
   window.addEventListener("resize", ajustarResolucion, { passive: true });
   casillaRejilla.addEventListener("change", alCambiarVista);
+  casillaMovimiento.addEventListener("change", cambiarMovimiento);
   casillaDisco.addEventListener("change", () => {
     actualizarEstadoEfectos();
+    if (!gasEnMovimiento()) {
+      alTerminarGesto();
+    }
     alCambiarVista();
   });
   casillaCielo.addEventListener("change", alCambiarVista);

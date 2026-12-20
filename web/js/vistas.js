@@ -7,7 +7,8 @@ const VISTA_INICIAL = Object.freeze({
   rejilla: false,
   disco: true,
   doppler: true,
-  corrimientoGrav: true
+  corrimientoGrav: true,
+  movimiento: null
 });
 
 function limitar(valor, minimo, maximo) {
@@ -55,7 +56,8 @@ function normalizarEstado(estado = {}) {
     doppler: typeof estado.doppler === "boolean" ? estado.doppler : VISTA_INICIAL.doppler,
     corrimientoGrav: typeof estado.corrimientoGrav === "boolean"
       ? estado.corrimientoGrav
-      : VISTA_INICIAL.corrimientoGrav
+      : VISTA_INICIAL.corrimientoGrav,
+    movimiento: typeof estado.movimiento === "boolean" ? estado.movimiento : null
   };
 }
 
@@ -67,6 +69,9 @@ export function escribirVista(estado) {
   }
   for (const nombre of ["cielo", "rejilla", "disco", "doppler", "corrimientoGrav"]) {
     parametros.set(nombre, vista[nombre] ? "1" : "0");
+  }
+  if (vista.movimiento !== null) {
+    parametros.set("movimiento", vista.movimiento ? "1" : "0");
   }
   return parametros.toString();
 }
@@ -83,6 +88,9 @@ export function leerVista(texto) {
     rejilla: leerCasilla(parametros, "rejilla", VISTA_INICIAL.rejilla),
     disco: leerCasilla(parametros, "disco", VISTA_INICIAL.disco),
     doppler: leerCasilla(parametros, "doppler", VISTA_INICIAL.doppler),
-    corrimientoGrav: leerCasilla(parametros, "corrimientoGrav", VISTA_INICIAL.corrimientoGrav)
+    corrimientoGrav: leerCasilla(parametros, "corrimientoGrav", VISTA_INICIAL.corrimientoGrav),
+    movimiento: parametros.has("movimiento")
+      ? leerCasilla(parametros, "movimiento", null)
+      : null
   };
 }

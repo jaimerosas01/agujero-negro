@@ -52,8 +52,8 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 |---|---|---|---|---|---|
 | F08 | Claude Code | hecha | F07 | `fisica/08-volumen.md` | Gas con grosor: recorrido, absorción y giro |
 | T16 | Claude Code | hecha | F08 | `web/shaders/rayo.frag`, `disco.glsl`, `final.frag`; `web/js/gas.js`, `gas.test.js`, `simulador.js`, `comparador.js`, `vistas.js`, `vistas.test.js`; `web/simulador.html`, `CONVENCIONES.md` | En el límite fino coincide con T09; comparador en verde |
-| T17 | OpenCode | en revisión | T00 | `web/js/resplandor.js`, `web/shaders/resplandor.frag`, `web/pruebas/resplandor.html` | Ver especificación |
-| T18 | Copilot | pendiente | T16 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js`, `web/como-funciona.html`, `README.md` | Ver especificación |
+| T17 | OpenCode | hecha | T00 | `web/js/resplandor.js`, `web/shaders/resplandor.frag`, `web/pruebas/resplandor.html` | Ver especificación |
+| T18 | Copilot | hecha | T16 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js`, `web/como-funciona.html`, `README.md` | Ver especificación |
 
 ## Especificaciones
 
@@ -211,3 +211,8 @@ Empieza cuando T16 esté `hecha`. No cambies ningún shader ni `gas.js`.
 - **T17 (OpenCode):** creados `web/js/resplandor.js`, `web/shaders/resplandor.frag` y `web/pruebas/resplandor.html`: cadena de 6 niveles con filtro dual de Kawase (5 muestras al bajar y 8 al subir), suma aditiva de cada nivel al siguiente y división final entre 6; texturas propias RGBA16F con reserva RGBA8 si faltan las extensiones y recreación solo al cambiar el tamaño.
   En Chrome con ANGLE Metal (Apple M3) la página da APROBADO: uniforme 1,0000 (error 0 %); halo redondo con variación 3,03 % en 4 direcciones a 45° y 3,97 % en 16 direcciones; 0 NaN; 20 cambios de tamaño sin fugas (7 texturas, 7 framebuffers y 1 programa, y 0 tras liberar); `gl.getError()` = 0; mediana 1,40 ms a 2560 × 1600 tras 200 calentamientos y 101 muestras con `readPixels` de 1 píxel.
   No se tocó `simulador.js` ni los demás shaders; los 16 tests de Node siguen en verde. Sin dudas.
+- **T18 (Copilot):** añadida la casilla de movimiento, el control por barra espaciadora, la preferencia del sistema y su estado en enlaces; actualizados README y explicación del gas.
+  17 tests de JavaScript en verde; en Chromium local funcionan ratón, teclado y enlace, y al parar se dibujan 48 fotogramas de refinado y luego ninguno.
+  No probado con `prefers-reduced-motion` activado ni en móvil físico; dudas: ninguna.
+- **Revisión de T17 (Claude Code):** aprobada con una corrección. Al bajar de nivel, las esquinas del filtro estaban a medio texel y no a uno: el halo iba a saltos, hasta 10 píxeles por detrás de un punto en movimiento. Ahora lo sigue con 0,1 píxeles de error. El tiempo no se ha podido confirmar: entre 1,6 ms (mínimo) y 4 ms (mediana), según la carga del equipo.
+- **Revisión de T18 (Claude Code):** aprobada con una corrección: al parar el gas desde un enlace con la resolución reducida, no volvía a ser completa. Se conecta el resplandor en `simulador.js` y `final.frag`, y «Cómo funciona» describe ya el gas que se atraviesa. Depende de T17: se fusiona después.

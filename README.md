@@ -49,7 +49,7 @@ Se usan unidades geométricas, G = c = M = 1, con el horizonte en r = 2. El rest
 
 ## Simplificaciones
 
-El agujero no gira, el disco es plano y opaco, y su temperatura está elegida para que se aprecien los colores. La lista completa está en [Cómo funciona](https://jaimerosas01.github.io/agujero-negro/como-funciona.html).
+El agujero no gira. El gas tiene grosor y deja pasar algo de luz; su giro y brillo medio salen de las ecuaciones, pero los remolinos, el grosor y la opacidad son decorativos: no se simula el gas. La temperatura está elegida para que se aprecien los colores. La lista completa está en [Cómo funciona](https://jaimerosas01.github.io/agujero-negro/como-funciona.html).
 
 ## Cómo se ha hecho
 
