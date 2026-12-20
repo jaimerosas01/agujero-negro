@@ -63,7 +63,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | T19 | OpenCode | hecha | F09 | `referencia/kerr.py`, `referencia/test_kerr.py`, `referencia/generar_referencia_kerr.py`, `pruebas/referencia-kerr.json` | Ver especificación |
 | T20 | Copilot | hecha | T18 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js` | Ver especificación |
 | T21 | Claude Code | hecha | F10 | `web/shaders/`, `web/js/kerr.js`; conexión en `web/js/simulador.js` al fusionar T20 | Con giro 0, la imagen actual; sombra de `fisica/09` §9.4 |
-| T22 | OpenCode | pendiente | T19, T21 | `web/js/comparador.js`, `web/pruebas/comparador.html`, `web/js/kerr.test.js` | Ver especificación |
+| T22 | OpenCode | en revisión | T19, T21 | `web/js/comparador.js`, `web/pruebas/comparador.html`, `web/js/kerr.test.js` | Ver especificación |
 | T23 | Copilot | pendiente | T20, T21 | `web/como-funciona.html`, `README.md` | Ver especificación |
 
 ## Especificaciones
@@ -283,3 +283,6 @@ Empieza cuando T20 y T21 estén `hecha`. Fuentes: `fisica/09-kerr.md` y `fisica/
   20 tests en verde; no se probó el paso H = 0,05 del shader (es de F09/T21) ni se tocó `integrador.py`; sin dudas.
 - **Revisión de T19 (Claude Code):** aprobada. Los 560 rayos coinciden con `web/js/kerr.js` (mismas 263 caídas, error máximo 1,2e-14) y el fichero se regenera idéntico. Solo se quita una variable sin usar en `iniciar_rayo`. El test del fichero compara con tolerancia 1e-10: en Linux cambia la última cifra y fallaban las pruebas de GitHub.
 - **Revisión de T20 (Claude Code):** aprobada con una corrección: los cuatro botones de vista ponían el giro a 0 y debían conservarlo. Probada junto con T21: deslizador, teclado, botones y enlaces con y sin giro. Al fusionar, en `simulador.js` queda `disco` sin `rInt`, que sale del giro, y `u_giro` se envía una sola vez.
+- **T22 (OpenCode):** comparador con cuatro vistas con giro (CPU con `trazarRayoKerr` a hMax = 0,01, `direccionLocal` y giro de `d` por el acimut; GPU con `u_giro`), columna de giro y resumen de ocho vistas; test de los 560 rayos de `referencia-kerr.json` en `kerr.test.js` (24 tests de Node y 20 de Python en verde).
+  Resultado en Chromium (Apple M3): 7 de 8 vistas; las cuatro sin giro siguen en verde y tres con giro también; la vista (3,5; 2,5; 1; 2,8; 0,95) falla con 0 capturas distintas, 0 píxeles sin pasos, 99,76 % bajo 2e-4 (p99 8,492e-5) y máximo 1,920e-2 > 1e-2 en dos píxeles casi críticos (1634 pasos en CPU), sin tocar tolerancias, shaders ni `kerr.js`.
+  Al invertir a mano el signo del arrastre en `kerr.glsl` baja a 4 de 8 (fallan las cuatro con giro); deshecho. No probado en otras GPU; duda: el fallo parece acumulación de float32 cerca del borde de la sombra.

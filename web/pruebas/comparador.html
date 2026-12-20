@@ -91,7 +91,9 @@
     <p>
       Compara 4096 rayos por vista entre la integración de JavaScript y el shader
       WebGL2. La salida GPU se calcula en una textura RGBA32F de 64 × 64. Las
-      direcciones se comparan solo en los rayos que escapan.
+      direcciones se comparan solo en los rayos que escapan. Las cuatro vistas
+      con giro usan <code>kerr.js</code> y <code>kerr.glsl</code>; las cuatro
+      con giro 0 siguen usando <code>fisica.js</code>.
     </p>
     <p id="estado" aria-live="polite">Preparando comparador…</p>
     <pre id="error" role="alert" hidden></pre>
@@ -99,9 +101,10 @@
       <thead>
         <tr>
           <th>Vista (r; inclinación; acimut; fov)</th>
+          <th>Giro</th>
           <th>Capturas distintas</th>
           <th>Píxeles sin pasos</th>
-          <th>Direcciones &lt; 1e-4</th>
+          <th>Direcciones dentro del límite</th>
           <th>Distancia p99</th>
           <th>Distancia máxima</th>
           <th>Veredicto</th>
