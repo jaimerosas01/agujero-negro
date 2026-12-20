@@ -2,6 +2,7 @@ const VISTA_INICIAL = Object.freeze({
   r: 40,
   inclinacion: 80,
   acimut: 0,
+  giro: 0,
   temperatura: 4500,
   cielo: true,
   rejilla: false,
@@ -49,6 +50,7 @@ function normalizarEstado(estado = {}) {
     r: numeroEnRango(estado.r, VISTA_INICIAL.r, 3, 100),
     inclinacion: numeroEnRango(estado.inclinacion, VISTA_INICIAL.inclinacion, 0, 180),
     acimut: Number.isFinite(acimut) ? normalizarAcimut(acimut) : VISTA_INICIAL.acimut,
+    giro: numeroEnRango(estado.giro, VISTA_INICIAL.giro, 0, 0.99),
     temperatura: numeroEnRango(estado.temperatura, VISTA_INICIAL.temperatura, 2000, 20000),
     cielo: typeof estado.cielo === "boolean" ? estado.cielo : VISTA_INICIAL.cielo,
     rejilla: typeof estado.rejilla === "boolean" ? estado.rejilla : VISTA_INICIAL.rejilla,
@@ -67,6 +69,7 @@ export function escribirVista(estado) {
   for (const nombre of ["r", "inclinacion", "acimut", "temperatura"]) {
     parametros.set(nombre, String(Number(vista[nombre].toFixed(2))));
   }
+  parametros.set("giro", vista.giro.toFixed(2));
   for (const nombre of ["cielo", "rejilla", "disco", "doppler", "corrimientoGrav"]) {
     parametros.set(nombre, vista[nombre] ? "1" : "0");
   }
@@ -83,6 +86,7 @@ export function leerVista(texto) {
     r: numeroEnRango(parametros.get("r"), VISTA_INICIAL.r, 3, 100),
     inclinacion: numeroEnRango(parametros.get("inclinacion"), VISTA_INICIAL.inclinacion, 0, 180),
     acimut: Number.isFinite(acimut) ? normalizarAcimut(acimut) : VISTA_INICIAL.acimut,
+    giro: numeroEnRango(parametros.get("giro"), VISTA_INICIAL.giro, 0, 0.99),
     temperatura: numeroEnRango(parametros.get("temperatura"), VISTA_INICIAL.temperatura, 2000, 20000),
     cielo: leerCasilla(parametros, "cielo", VISTA_INICIAL.cielo),
     rejilla: leerCasilla(parametros, "rejilla", VISTA_INICIAL.rejilla),

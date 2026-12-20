@@ -16,6 +16,8 @@ const deslizadorInclinacion = document.getElementById("inclinacion");
 const salidaInclinacion = document.getElementById("valor-inclinacion");
 const deslizadorDistancia = document.getElementById("distancia");
 const salidaDistancia = document.getElementById("valor-distancia");
+const deslizadorGiro = document.getElementById("giro");
+const salidaGiro = document.getElementById("valor-giro");
 const deslizadorTemperatura = document.getElementById("temperatura");
 const salidaTemperatura = document.getElementById("valor-temperatura");
 const mensajeEnlace = document.getElementById("mensaje-enlace");
@@ -37,6 +39,7 @@ const PASO_ANGULAR_TECLADO = 2 * Math.PI / 180;
 const PASO_DISTANCIA_TECLADO = 0.05;
 const MOVIMIENTO_INICIAL = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const disco = { rInt: 6, rExt: 20, temperatura: 4500 };
+const agujero = { giro: 0 };
 const efectos = { doppler: true, corrimientoGrav: true };
 
 const camara = {
@@ -101,6 +104,11 @@ function actualizarTemperatura() {
   salidaTemperatura.textContent = `${new Intl.NumberFormat("es-ES").format(disco.temperatura)} K`;
 }
 
+function actualizarGiro() {
+  agujero.giro = Number(deslizadorGiro.value);
+  salidaGiro.textContent = agujero.giro === 0 ? "sin giro" : agujero.giro.toFixed(2).replace(".", ",");
+}
+
 function actualizarEstadoEfectos() {
   casillaDoppler.disabled = !casillaDisco.checked;
   casillaMovimiento.disabled = !casillaDisco.checked;
@@ -128,6 +136,7 @@ function estadoVista() {
     r: camara.r,
     inclinacion: camara.inclinacion * 180 / Math.PI,
     acimut: camara.acimut * 180 / Math.PI,
+    giro: agujero.giro,
     temperatura: disco.temperatura,
     cielo: casillaCielo.checked,
     rejilla: casillaRejilla.checked,
@@ -209,6 +218,8 @@ function aplicarVista(vista, actualizarUrl = true) {
   camara.r = vista.r;
   camara.inclinacion = vista.inclinacion * Math.PI / 180;
   camara.acimut = vista.acimut * Math.PI / 180;
+  deslizadorGiro.value = vista.giro;
+  actualizarGiro();
   deslizadorTemperatura.value = vista.temperatura;
   casillaCielo.checked = vista.cielo;
   casillaRejilla.checked = vista.rejilla;
@@ -233,9 +244,11 @@ function aplicarVista(vista, actualizarUrl = true) {
   }
 }
 
-function aplicarPreset(radio, inclinacion) {
+function aplicarPreset(radio, inclinacion, giro = 0) {
   camara.r = radio;
   camara.inclinacion = inclinacion * Math.PI / 180;
+  deslizadorGiro.value = giro;
+  actualizarGiro();
   actualizarValores();
   alCambiarVista();
 }
@@ -309,6 +322,7 @@ function dibujar(ahora) {
   gl.uniform1f(uniformes.discoRInt, disco.rInt);
   gl.uniform1f(uniformes.discoRExt, disco.rExt);
   gl.uniform1f(uniformes.temperatura, disco.temperatura);
+  gl.uniform1f(uniformes.giro, agujero.giro);
   gl.uniform1i(uniformes.doppler, efectos.doppler ? 1 : 0);
   gl.uniform1i(uniformes.corrimientoGrav, efectos.corrimientoGrav ? 1 : 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -624,6 +638,7 @@ void main() {
     discoRInt: gl.getUniformLocation(programa, "u_disco_r_int"),
     discoRExt: gl.getUniformLocation(programa, "u_disco_r_ext"),
     temperatura: gl.getUniformLocation(programa, "u_temperatura"),
+    giro: gl.getUniformLocation(programa, "u_giro"),
     doppler: gl.getUniformLocation(programa, "u_doppler"),
     corrimientoGrav: gl.getUniformLocation(programa, "u_corrimiento_grav")
   };
@@ -680,11 +695,16 @@ async function iniciar() {
     actualizarTemperatura();
     alCambiarVista(true);
   });
+  deslizadorGiro.addEventListener("input", () => {
+    actualizarGiro();
+    alCambiarVista(true);
+  });
 
   document.getElementById("vista-inicial").addEventListener("click", () => aplicarPreset(40, 80));
   document.getElementById("vista-cenital").addEventListener("click", () => aplicarPreset(40, 0));
   document.getElementById("vista-de-canto").addEventListener("click", () => aplicarPreset(40, 90));
   document.getElementById("vista-cerca").addEventListener("click", () => aplicarPreset(3.5, 80));
+  document.getElementById("vista-giro-rapido").addEventListener("click", () => aplicarPreset(25, 80, 0.95));
   document.getElementById("copiar-enlace").addEventListener("click", copiarEnlace);
   window.addEventListener("hashchange", () => aplicarVista(leerVista(window.location.hash)));
 

@@ -61,7 +61,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | F09 | Claude Code | hecha | F05 | `fisica/09-kerr.md`, `CONVENCIONES.md` | La luz en Kerr, validada con una integración independiente |
 | F10 | Claude Code | en curso | F09 | `fisica/10-disco-kerr.md` | Borde interior, velocidad, g y brillo del disco con giro |
 | T19 | OpenCode | pendiente | F09 | `referencia/kerr.py`, `referencia/test_kerr.py`, `referencia/generar_referencia_kerr.py`, `pruebas/referencia-kerr.json` | Ver especificación |
-| T20 | Copilot | pendiente | T18 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js` | Ver especificación |
+| T20 | Copilot | en revisión | T18 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js` | Ver especificación |
 | T21 | Claude Code | pendiente | F10 | `web/shaders/`, `web/js/kerr.js`; conexión en `web/js/simulador.js` al fusionar T20 | Con giro 0, la imagen actual; sombra de `fisica/09` §9.4 |
 | T22 | OpenCode | pendiente | T19, T21 | comparador CPU/GPU con giro | Se especifica al cerrar T21 |
 | T23 | Copilot | pendiente | T20, T21 | `web/como-funciona.html`, `README.md` | Se especifica al cerrar T21 |
@@ -194,6 +194,10 @@ Solo interfaz: hasta T21 el deslizador no cambia la imagen. No toques shaders ni
 - **Aceptación:** tests en verde; funciona con ratón, teclado y enlace; un enlace sin `giro` deja el deslizador en 0; sin errores en consola; la imagen no cambia.
 
 ## Notas
+- **T20 (Copilot):** añadido el deslizador de giro, la serialización en enlaces y el preset «Giro rápido»; los presets anteriores conservan giro 0.
+  Verificados en Chromium los cambios con teclado, enlaces con giro y sin él, preset y ausencia de errores WebGL; el lienzo produjo la misma imagen antes y después.
+  No se pudo comprobar el cambio con ratón: la acción disponible solo enfocó el deslizador; tampoco se probó en dispositivos móviles.
+  Dudas: la imagen seguirá sin responder al giro hasta T21, como especifica la tarea; no se modificaron shaders ni física.
 - **T00 (Claude Code):** creados el repositorio local y los ficheros comunes. En el plan, `fisica/05` y T12 pasan a la fase 1, y se corrigen el test de 4/b y el motivo del paso adaptativo. En `AGENTS.md`, el comando de tests de Node usa un patrón (con el directorio falla en Node 22) y se añade el entorno `.venv`, porque numpy no está instalado.
 - **F01, F02, F03, F05 (Claude Code):** escritas. El algoritmo de `fisica/05` está probado con un prototipo contra la integral elíptica exacta. El término de segundo orden de `fisica/03` se cita sin derivar, pero coincide con el cálculo numérico.
 - **F04 (Claude Code):** escrita y validada contra una integración 3D independiente. T06 ya solo espera a T05. En T06 hay que alejar la vista inicial: con r = 20 y fov 60° el anillo toca el borde.
