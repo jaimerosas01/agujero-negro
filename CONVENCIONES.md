@@ -75,7 +75,7 @@ Cámara (`fisica/04`), solo en JS y GLSL:
 | `iniciarRayo(r, n, radial)` | `web/js/fisica.js` | `u0`, `du0`, `e2`, `cosA`, `sinA` |
 | `direccionCielo(phiFinal, radial, e2)` | `web/js/fisica.js` | `d` |
 
-Disco (`fisica/06` y `fisica/07`), solo en GLSL:
+Disco (`fisica/06`, `fisica/07` y `fisica/08`), solo en GLSL:
 
 | Función | Fichero | Devuelve |
 |---|---|---|
@@ -97,5 +97,12 @@ Disco (`fisica/06` y `fisica/07`), solo en GLSL:
 | `u_ver_disco` | `bool` | disco (fase 3) |
 | `u_disco_r_int`, `u_disco_r_ext` | `float` | bordes del disco; por defecto, 6 y 20 |
 | `u_doppler`, `u_corrimiento_grav` | `bool` | efectos por separado (fase 3) |
-| `u_temperatura` | `float` | T_max del disco en kelvin; por defecto, 6500 |
+| `u_temperatura` | `float` | T_max del disco en kelvin; por defecto, 4500 |
 | `u_exposicion` | `float` | brillo final |
+| `u_gas` | `sampler2D` | textura de remolinos de `web/js/gas.js` |
+| `u_tiempo` | `float` | tiempo del gas, en masas |
+| `u_semilla` | `float` | número de muestra; desplaza las muestras dentro del gas |
+| `u_desvio` | `vec2` | desplazamiento dentro del píxel, de −0,5 a 0,5 |
+
+## De la luz a la pantalla
+`rayo.frag` escribe luz **lineal y sin comprimir** en una imagen RGBA16F, donde se promedian los fotogramas. `final.frag` la comprime, aplica la gamma y la lleva a la pantalla.

@@ -2,7 +2,7 @@ const VISTA_INICIAL = Object.freeze({
   r: 40,
   inclinacion: 80,
   acimut: 0,
-  temperatura: 6500,
+  temperatura: 4500,
   cielo: true,
   rejilla: false,
   disco: true,
