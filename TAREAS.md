@@ -61,7 +61,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | F09 | Claude Code | hecha | F05 | `fisica/09-kerr.md`, `CONVENCIONES.md` | La luz en Kerr, validada con una integración independiente |
 | F10 | Claude Code | hecha | F09 | `fisica/10-disco-kerr.md` | Borde interior, velocidad, g y brillo del disco con giro |
 | T19 | OpenCode | hecha | F09 | `referencia/kerr.py`, `referencia/test_kerr.py`, `referencia/generar_referencia_kerr.py`, `pruebas/referencia-kerr.json` | Ver especificación |
-| T20 | Copilot | pendiente | T18 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js` | Ver especificación |
+| T20 | Copilot | hecha | T18 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js` | Ver especificación |
 | T21 | Claude Code | hecha | F10 | `web/shaders/`, `web/js/kerr.js`; conexión en `web/js/simulador.js` al fusionar T20 | Con giro 0, la imagen actual; sombra de `fisica/09` §9.4 |
 | T22 | OpenCode | pendiente | T19, T21 | `web/js/comparador.js`, `web/pruebas/comparador.html`, `web/js/kerr.test.js` | Ver especificación |
 | T23 | Copilot | pendiente | T20, T21 | `web/como-funciona.html`, `README.md` | Ver especificación |
@@ -211,6 +211,10 @@ Empieza cuando T20 y T21 estén `hecha`. Fuentes: `fisica/09-kerr.md` y `fisica/
 - **Aceptación:** los enlaces funcionan; ninguna frase contradice a `fisica/`.
 
 ## Notas
+- **T20 (Copilot):** añadido el deslizador de giro, la serialización en enlaces y el preset «Giro rápido»; los botones anteriores no cambian el giro.
+  En Chrome, arrastre real con CDP cambió el valor a 0,68; la etiqueta y el enlace reflejaron el giro, con evento de entrada confiable y sin errores WebGL.
+  También se probaron teclado, enlaces con giro y sin él, el preset; el lienzo produjo la misma imagen antes y después. No se probó en dispositivos móviles.
+  Dudas: la imagen seguirá sin responder al giro hasta T21, como especifica la tarea; no se modificaron shaders ni física.
 - **T00 (Claude Code):** creados el repositorio local y los ficheros comunes. En el plan, `fisica/05` y T12 pasan a la fase 1, y se corrigen el test de 4/b y el motivo del paso adaptativo. En `AGENTS.md`, el comando de tests de Node usa un patrón (con el directorio falla en Node 22) y se añade el entorno `.venv`, porque numpy no está instalado.
 - **F01, F02, F03, F05 (Claude Code):** escritas. El algoritmo de `fisica/05` está probado con un prototipo contra la integral elíptica exacta. El término de segundo orden de `fisica/03` se cita sin derivar, pero coincide con el cálculo numérico.
 - **F04 (Claude Code):** escrita y validada contra una integración 3D independiente. T06 ya solo espera a T05. En T06 hay que alejar la vista inicial: con r = 20 y fov 60° el anillo toca el borde.
@@ -272,9 +276,10 @@ Empieza cuando T20 y T21 estén `hecha`. Fuentes: `fisica/09-kerr.md` y `fisica/
 - **Revisión de T17 (Claude Code):** aprobada con una corrección. Al bajar de nivel, las esquinas del filtro estaban a medio texel y no a uno: el halo iba a saltos, hasta 10 píxeles por detrás de un punto en movimiento. Ahora lo sigue con 0,1 píxeles de error. El tiempo no se ha podido confirmar: entre 1,6 ms (mínimo) y 4 ms (mediana), según la carga del equipo.
 - **Revisión de T18 (Claude Code):** aprobada con una corrección: al parar el gas desde un enlace con la resolución reducida, no volvía a ser completa. Se conecta el resplandor en `simulador.js` y `final.frag`, y «Cómo funciona» describe ya el gas que se atraviesa. Depende de T17: se fusiona después.
 - **F10, T21 (Claude Code):** disco y shader con giro. Con giro 0 se mantiene el trazado en un plano; con giro, `kerr.glsl` sigue cada rayo en 3D. La imagen sin giro no cambia y las dos rutas coinciden cuando el giro tiende a 0 (`fisica/10` §10.5). Cuatro vistas con giro contra la CPU, sin capturas distintas; comparador actual, 4 de 4; tests nuevos en `kerr.test.js`.
-  A 2560 × 1600 en un Apple M3, va a unos 57 fotogramas por segundo con cualquier giro. Falta el deslizador (T20): hasta entonces el giro vale 0 en la web.
+  A 2560 × 1600 en un Apple M3, va a unos 57 fotogramas por segundo con cualquier giro.
   Por los huecos del gas se ve a veces la cara de abajo del disco, muy brillante: es correcto.
 - **T19 (OpenCode):** implementados `referencia/kerr.py` (§9.1 a §9.3 al pie de la letra), `referencia/test_kerr.py` y `referencia/generar_referencia_kerr.py`, que genera `pruebas/referencia-kerr.json` con 560 rayos (263 caen); dos ejecuciones dan el mismo SHA-256.
   Aceptación: errores máximos por componente de 1,6e-9, 2,0e-9 y 3,5e-9; giro 0 frente a `integrador.py` en 24 rayos con error máximo 1,1e-9; 66/66 rayos del borde de la sombra correctos; conservación de |n| (6,0e-13) e invariante (1,0e-10) en 2444 pasos.
   20 tests en verde; no se probó el paso H = 0,05 del shader (es de F09/T21) ni se tocó `integrador.py`; sin dudas.
 - **Revisión de T19 (Claude Code):** aprobada. Los 560 rayos coinciden con `web/js/kerr.js` (mismas 263 caídas, error máximo 1,2e-14) y el fichero se regenera idéntico. Solo se quita una variable sin usar en `iniciar_rayo`.
+- **Revisión de T20 (Claude Code):** aprobada con una corrección: los cuatro botones de vista ponían el giro a 0 y debían conservarlo. Probada junto con T21: deslizador, teclado, botones y enlaces con y sin giro. Al fusionar, en `simulador.js` queda `disco` sin `rInt`, que sale del giro, y `u_giro` se envía una sola vez.

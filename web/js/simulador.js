@@ -17,6 +17,8 @@ const deslizadorInclinacion = document.getElementById("inclinacion");
 const salidaInclinacion = document.getElementById("valor-inclinacion");
 const deslizadorDistancia = document.getElementById("distancia");
 const salidaDistancia = document.getElementById("valor-distancia");
+const deslizadorGiro = document.getElementById("giro");
+const salidaGiro = document.getElementById("valor-giro");
 const deslizadorTemperatura = document.getElementById("temperatura");
 const salidaTemperatura = document.getElementById("valor-temperatura");
 const mensajeEnlace = document.getElementById("mensaje-enlace");
@@ -106,6 +108,11 @@ function actualizarTemperatura() {
   salidaTemperatura.textContent = `${new Intl.NumberFormat("es-ES").format(disco.temperatura)} K`;
 }
 
+function actualizarGiro() {
+  agujero.giro = Number(deslizadorGiro.value);
+  salidaGiro.textContent = agujero.giro === 0 ? "sin giro" : agujero.giro.toFixed(2).replace(".", ",");
+}
+
 function actualizarEstadoEfectos() {
   casillaDoppler.disabled = !casillaDisco.checked;
   casillaMovimiento.disabled = !casillaDisco.checked;
@@ -133,6 +140,7 @@ function estadoVista() {
     r: camara.r,
     inclinacion: camara.inclinacion * 180 / Math.PI,
     acimut: camara.acimut * 180 / Math.PI,
+    giro: agujero.giro,
     temperatura: disco.temperatura,
     cielo: casillaCielo.checked,
     rejilla: casillaRejilla.checked,
@@ -214,6 +222,8 @@ function aplicarVista(vista, actualizarUrl = true) {
   camara.r = vista.r;
   camara.inclinacion = vista.inclinacion * Math.PI / 180;
   camara.acimut = vista.acimut * Math.PI / 180;
+  deslizadorGiro.value = vista.giro;
+  actualizarGiro();
   deslizadorTemperatura.value = vista.temperatura;
   casillaCielo.checked = vista.cielo;
   casillaRejilla.checked = vista.rejilla;
@@ -238,9 +248,11 @@ function aplicarVista(vista, actualizarUrl = true) {
   }
 }
 
-function aplicarPreset(radio, inclinacion) {
+function aplicarPreset(radio, inclinacion, giro = agujero.giro) {
   camara.r = radio;
   camara.inclinacion = inclinacion * Math.PI / 180;
+  deslizadorGiro.value = giro;
+  actualizarGiro();
   actualizarValores();
   alCambiarVista();
 }
@@ -719,11 +731,16 @@ async function iniciar() {
     actualizarTemperatura();
     alCambiarVista(true);
   });
+  deslizadorGiro.addEventListener("input", () => {
+    actualizarGiro();
+    alCambiarVista(true);
+  });
 
   document.getElementById("vista-inicial").addEventListener("click", () => aplicarPreset(40, 80));
   document.getElementById("vista-cenital").addEventListener("click", () => aplicarPreset(40, 0));
   document.getElementById("vista-de-canto").addEventListener("click", () => aplicarPreset(40, 90));
   document.getElementById("vista-cerca").addEventListener("click", () => aplicarPreset(3.5, 80));
+  document.getElementById("vista-giro-rapido").addEventListener("click", () => aplicarPreset(25, 80, 0.95));
   document.getElementById("copiar-enlace").addEventListener("click", copiarEnlace);
   window.addEventListener("hashchange", () => aplicarVista(leerVista(window.location.hash)));
 

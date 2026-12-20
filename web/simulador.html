@@ -173,7 +173,7 @@
 <body>
   <canvas id="lienzo" tabindex="0" aria-label="Agujero negro visto desde la cámara" aria-describedby="ayuda"></canvas>
   <details id="panel">
-    <summary><span class="titulo" role="heading" aria-level="1">Agujero negro de Schwarzschild</span></summary>
+    <summary><span class="titulo" role="heading" aria-level="1">Simulador de agujero negro</span></summary>
     <p id="ayuda">Arrastra para girar; usa la rueda o pellizca para cambiar la distancia. Con el lienzo enfocado, las flechas giran 2°, + / - cambian la distancia y la barra espaciadora activa o para el movimiento del gas.</p>
     <p id="valores" aria-live="polite"></p>
     <div id="opciones">
@@ -195,6 +195,11 @@
         <output id="valor-distancia" for="distancia">40</output>
       </div>
       <div class="control">
+        <label for="giro">Giro del agujero</label>
+        <input id="giro" type="range" min="0" max="0.99" step="0.01" value="0">
+        <output id="valor-giro" for="giro">sin giro</output>
+      </div>
+      <div class="control">
         <label for="temperatura">Temperatura máxima del disco</label>
         <input id="temperatura" type="range" min="2000" max="20000" step="100" value="4500">
         <output id="valor-temperatura" for="temperatura">4500 K</output>
@@ -204,6 +209,7 @@
         <button id="vista-cenital" type="button">Cenital</button>
         <button id="vista-de-canto" type="button">De canto</button>
         <button id="vista-cerca" type="button">Cerca</button>
+        <button id="vista-giro-rapido" type="button">Giro rápido</button>
       </div>
       <button id="copiar-enlace" type="button">Copiar enlace</button>
       <p id="mensaje-enlace" role="status" aria-live="polite"></p>
