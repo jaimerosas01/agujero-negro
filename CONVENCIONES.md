@@ -83,6 +83,16 @@ Disco (`fisica/06`, `fisica/07` y `fisica/08`), solo en GLSL:
 | `float factorG(float r, float giro)` | `web/shaders/rayo.frag` | g, según los interruptores |
 | `vec3 colorTemperatura(float kelvin)` | `web/shaders/color.glsl` | RGB lineal con luminancia 1 |
 
+Agujero en rotación (`fisica/09`). `giro` es a, entre 0 y 0,99:
+
+| Python (`referencia/kerr.py`) | Devuelve |
+|---|---|
+| `iniciar_rayo(giro, r, inclinacion, n)` | `xi`, `eta` y `estado`: la lista `[u, du, nx, ny, nz, dnx, dny, dnz, arrastre]` |
+| `derivadas(estado, giro, xi, eta)` | lista con las 9 derivadas |
+| `trazar_rayo(giro, r, inclinacion, n, h_max=0.002)` | `cae`, `d` (lista o `None`), `xi`, `eta` y `pasos` |
+
+Aquí `n` son las componentes locales (hacia fuera, derecha, arriba) de la dirección en que se mira.
+
 ## *Uniforms*
 | Nombre | Tipo | Significado |
 |---|---|---|
@@ -99,6 +109,7 @@ Disco (`fisica/06`, `fisica/07` y `fisica/08`), solo en GLSL:
 | `u_doppler`, `u_corrimiento_grav` | `bool` | efectos por separado (fase 3) |
 | `u_temperatura` | `float` | T_max del disco en kelvin; por defecto, 4500 |
 | `u_exposicion` | `float` | brillo final |
+| `u_giro` | `float` | giro del agujero, a; por defecto, 0 |
 | `u_gas` | `sampler2D` | textura de remolinos de `web/js/gas.js` |
 | `u_tiempo` | `float` | tiempo del gas, en masas |
 | `u_semilla` | `float` | número de muestra; desplaza las muestras dentro del gas |

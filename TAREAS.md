@@ -55,6 +55,17 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | T17 | OpenCode | hecha | T00 | `web/js/resplandor.js`, `web/shaders/resplandor.frag`, `web/pruebas/resplandor.html` | Ver especificación |
 | T18 | Copilot | hecha | T16 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js`, `web/como-funciona.html`, `README.md` | Ver especificación |
 
+## Fase 6 — El agujero gira
+| ID | Agente | Estado | Depende de | Ficheros | Aceptación |
+|---|---|---|---|---|---|
+| F09 | Claude Code | hecha | F05 | `fisica/09-kerr.md`, `CONVENCIONES.md` | La luz en Kerr, validada con una integración independiente |
+| F10 | Claude Code | en curso | F09 | `fisica/10-disco-kerr.md` | Borde interior, velocidad, g y brillo del disco con giro |
+| T19 | OpenCode | pendiente | F09 | `referencia/kerr.py`, `referencia/test_kerr.py`, `referencia/generar_referencia_kerr.py`, `pruebas/referencia-kerr.json` | Ver especificación |
+| T20 | Copilot | pendiente | T18 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js` | Ver especificación |
+| T21 | Claude Code | pendiente | F10 | `web/shaders/`, `web/js/kerr.js`; conexión en `web/js/simulador.js` al fusionar T20 | Con giro 0, la imagen actual; sombra de `fisica/09` §9.4 |
+| T22 | OpenCode | pendiente | T19, T21 | comparador CPU/GPU con giro | Se especifica al cerrar T21 |
+| T23 | Copilot | pendiente | T20, T21 | `web/como-funciona.html`, `README.md` | Se especifica al cerrar T21 |
+
 ## Especificaciones
 
 ### T01 — Integrador de referencia (OpenCode)
@@ -154,6 +165,33 @@ Empieza cuando T16 esté `hecha`. No cambies ningún shader ni `gas.js`.
 - **`como-funciona.html`:** en «Qué se simplifica», el disco ya no es plano, opaco ni uniforme. Di que tiene grosor y deja pasar algo de luz; que el giro y el brillo medio salen de las ecuaciones; y que los remolinos, el grosor y la opacidad son decorativos, no una simulación del gas. Cambia 6500 K por 4500 K. Fuente de todo: `fisica/08-volumen.md`, que se añade a la lista de enlaces.
 - **`README.md`:** lo mismo en la frase final. La captura `imagenes/simulador.jpg` la rehace Claude Code.
 - **Aceptación:** tests en verde; sin movimiento y en reposo no se llama a `drawArrays`; la casilla funciona con ratón, teclado y enlace; sin errores en consola.
+
+### T19 — Referencia con giro (OpenCode)
+- `referencia/kerr.py`: las tres funciones de `CONVENCIONES.md`, siguiendo `fisica/09-kerr.md` §9.1 a §9.3 al pie de la letra. Solo biblioteca estándar, bucle claro, sin vectorizar. `iniciar_rayo` y `trazar_rayo` devuelven diccionarios. No se toca `integrador.py`.
+- `referencia/generar_referencia_kerr.py` escribe `pruebas/referencia-kerr.json`: `{"version": 1, "rayos": [{"giro", "r", "inclinacion", "n": [kr, kd, ka], "cae", "d"}]}`, con `d` a `null` si cae. Todas las combinaciones de giro 0, 0.5, 0.9, 0.99; (r, inclinación) = (6, 0.3), (10, 1.2), (30, 1.4), (40, 2.0); alfa 0.05, 0.1, 0.2, 0.3, 0.5, 1, 2; beta 0.4, 1.7, 3.0, 4.3, 5.6. `n` = (−cos alfa, sen alfa · cos beta, sen alfa · sen beta). Son 560 rayos.
+- `referencia/test_kerr.py`:
+  - Con giro 0, `cae` y `d` coinciden con `integrador.py` (dirección en `fisica/04-camara.md`) en al menos 10 rayos, con error menor de 1e-7.
+  - Borde de la sombra (§9.4) desde r = 50 en el ecuador, giros 0.3, 0.9 y 0.99, 11 radios interiores al intervalo y ε = 2e-4: los 66 rayos caen o escapan como deben.
+  - A lo largo de un rayo con giro 0.9 se conservan |n| = 1 y |n′|² − a²·n_z² = ξ² + η, con error menor de 1e-8.
+  - Simetría: reflejar la cámara y `n` respecto al plano z = 0 cambia solo el signo de d_z.
+  - El JSON guardado coincide con el que se genera.
+- **Aceptación** (±1e-7 en cada componente):
+  - giro 0.9, r 30, inclinación 1.4, alfa 0.3, beta 0.5 → d = (−0.81795059, −0.40999706, −0.40355823)
+  - los mismos con beta 0.5 + π → d = (−0.96700246, 0.24686925, −0.06294298)
+  - giro 0.99, r 10, inclinación 0.6, alfa 0.8, beta 2 → d = (−0.65836972, 0.01423957, −0.75255999)
+  - giro 0.9, r 30, inclinación 1.4, alfa 0.2: cae con beta 0 y escapa con beta π.
+  - Dos ejecuciones del generador dan el mismo fichero y los tests anteriores siguen en verde.
+
+### T20 — Control del giro (Copilot)
+Solo interfaz: hasta T21 el deslizador no cambia la imagen. No toques shaders ni escribas física.
+
+- **Deslizador «Giro del agujero»** (`id="giro"`), de 0 a 0,99 en pasos de 0,01, encima de «Temperatura máxima del disco» y con el mismo aspecto. Valor inicial, 0. Al lado se lee el valor con coma decimal y, si es 0, «sin giro».
+- Guarda el valor en `const agujero = { giro: 0 }` de `simulador.js` y envíalo en `dibujar` como `u_giro` (`float`), igual que los demás *uniforms*. El shader aún no lo tiene: `getUniformLocation` devolverá `null` y WebGL lo ignora sin error.
+- Mover el deslizador es un gesto, como la temperatura: `alCambiarVista(true)`.
+- **Vista en la URL:** parámetro `giro`, de 0 a 0,99, con dos decimales. Si falta o no es válido, 0, para que los enlaces antiguos den la misma imagen. Añade los casos a `vistas.test.js`.
+- **Botones:** los cuatro actuales no cambian el giro. Añade «Giro rápido», que pone giro 0,95, distancia 25 e inclinación 80.
+- El título de la página y del panel pasa a «Simulador de agujero negro».
+- **Aceptación:** tests en verde; funciona con ratón, teclado y enlace; un enlace sin `giro` deja el deslizador en 0; sin errores en consola; la imagen no cambia.
 
 ## Notas
 - **T00 (Claude Code):** creados el repositorio local y los ficheros comunes. En el plan, `fisica/05` y T12 pasan a la fase 1, y se corrigen el test de 4/b y el motivo del paso adaptativo. En `AGENTS.md`, el comando de tests de Node usa un patrón (con el directorio falla en Node 22) y se añade el entorno `.venv`, porque numpy no está instalado.
