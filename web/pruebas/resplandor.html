@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b12">
+  <title>Prueba del resplandor de cámara</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+      background: #080b12;
+      color: #eef2ff;
+    }
+    body {
+      max-width: 76rem;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+    h1 { margin-top: 0; }
+    p, figcaption, .nota { color: #c3cbe0; line-height: 1.5; }
+    .controles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      margin: 1rem 0;
+    }
+    .controles input { width: min(22rem, 70vw); }
+    .rejilla {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      margin: 1rem 0 1.5rem;
+    }
+    figure { margin: 0; }
+    canvas {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border: 1px solid #ffffff24;
+      border-radius: 0.4rem;
+      background: #000;
+    }
+    #gpu { display: none; }
+    #estado {
+      display: inline-block;
+      margin: 0.5rem 0;
+      padding: 0.55rem 0.9rem;
+      border-radius: 0.5rem;
+      background: #151b29;
+      font-weight: 700;
+    }
+    .correcto { color: #83e6a3; }
+    .fallo { color: #ff8997; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 0.6rem;
+      border: 1px solid #ffffff24;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #151b29; }
+    #error {
+      padding: 1rem;
+      border: 1px solid #ff7585;
+      border-radius: 0.5rem;
+      background: #2b1018;
+      color: #ffe3e7;
+      white-space: pre-wrap;
+    }
+    @media (max-width: 42rem) {
+      body { padding: 1rem; }
+      th, td { padding: 0.4rem; font-size: 0.78rem; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Prueba del resplandor de cámara</h1>
+    <p>
+      Imagen de prueba RGBA16F de 512 × 512: fondo negro, un punto de valor 50,
+      un anillo fino de valor 5 y un cuadrado de valor 1. El resplandor se
+      calcula con seis niveles y filtro dual de Kawase.
+    </p>
+    <div class="controles">
+      <label for="intensidad">Intensidad del resplandor</label>
+      <input id="intensidad" type="range" min="0" max="3" step="0.05" value="1">
+      <output id="valor-intensidad" for="intensidad">1,00</output>
+    </div>
+    <p id="estado" aria-live="polite">Preparando…</p>
+    <pre id="error" role="alert" hidden></pre>
+    <div class="rejilla">
+      <figure>
+        <canvas id="combinada" width="512" height="512" aria-label="Imagen de prueba con resplandor"></canvas>
+        <figcaption>Entrada + resplandor × intensidad</figcaption>
+      </figure>
+      <figure>
+        <canvas id="halo" width="256" height="256" aria-label="Solo resplandor"></canvas>
+        <figcaption>Solo resplandor × intensidad</figcaption>
+      </figure>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Comprobación</th>
+          <th>Medida</th>
+          <th>Resultado</th>
+        </tr>
+      </thead>
+      <tbody id="resultados"></tbody>
+    </table>
+    <p id="render" class="nota"></p>
+  </main>
+  <canvas id="gpu" hidden></canvas>
+  <script type="module">
+    import { crearResplandor } from "../js/resplandor.js";
+
+    const estado = document.getElementById("estado");
+    const cajaError = document.getElementById("error");
+    const cuerpoResultados = document.getElementById("resultados");
+    const deslizadorIntensidad = document.getElementById("intensidad");
+    const salidaIntensidad = document.getElementById("valor-intensidad");
+    const infoRender = document.getElementById("render");
+    const gl = document.getElementById("gpu").getContext("webgl2", { antialias: false, alpha: false });
+
+    const ANCHO_PRINCIPAL = 512;
+    const ALTO_PRINCIPAL = 512;
+    const LADO_PUNTO = 255;
+    const ANCHO_GRANDE = 2560;
+    const ALTO_GRANDE = 1600;
+
+    function formato(valor, decimales = 2) {
+      return Number(valor).toFixed(decimales).replace(".", ",");
+    }
+
+    function exigir(condicion, mensaje) {
+      if (!condicion) throw new Error(mensaje);
+    }
+
+    function recogerErrores(contexto, lista, nombre) {
+      let codigo;
+      while ((codigo = contexto.getError()) !== contexto.NO_ERROR) {
+        lista.push(`${nombre}: ${codigo}`);
+      }
+    }
+
+    function halfAFloat(bits) {
+      const signo = (bits & 0x8000) ? -1 : 1;
+      const exponente = (bits >> 10) & 0x1f;
+      const fraccion = bits & 0x3ff;
+      if (exponente === 0) return signo * Math.pow(2, -14) * (fraccion / 1024);
+      if (exponente === 31) return fraccion === 0 ? signo * Infinity : NaN;
+      return signo * Math.pow(2, exponente - 15) * (1 + fraccion / 1024);
+    }
+
+    function crearTextura(contexto, ancho, alto, datos, tipo = contexto.FLOAT) {
+      const textura = contexto.createTexture();
+      exigir(textura, "No se pudo crear una textura de prueba.");
+      contexto.bindTexture(contexto.TEXTURE_2D, textura);
+      contexto.texParameteri(contexto.TEXTURE_2D, contexto.TEXTURE_MIN_FILTER, contexto.LINEAR);
+      contexto.texParameteri(contexto.TEXTURE_2D, contexto.TEXTURE_MAG_FILTER, contexto.LINEAR);
+      contexto.texParameteri(contexto.TEXTURE_2D, contexto.TEXTURE_WRAP_S, contexto.CLAMP_TO_EDGE);
+      contexto.texParameteri(contexto.TEXTURE_2D, contexto.TEXTURE_WRAP_T, contexto.CLAMP_TO_EDGE);
+      contexto.texImage2D(contexto.TEXTURE_2D, 0, contexto.RGBA16F, ancho, alto, 0, contexto.RGBA, tipo, datos);
+      contexto.bindTexture(contexto.TEXTURE_2D, null);
+      return textura;
+    }
+
+    function leerTextura(contexto, textura, ancho, alto) {
+      const framebuffer = contexto.createFramebuffer();
+      exigir(framebuffer, "No se pudo crear el framebuffer de lectura.");
+      contexto.bindFramebuffer(contexto.FRAMEBUFFER, framebuffer);
+      contexto.framebufferTexture2D(contexto.FRAMEBUFFER, contexto.COLOR_ATTACHMENT0, contexto.TEXTURE_2D, textura, 0);
+      exigir(
+        contexto.checkFramebufferStatus(contexto.FRAMEBUFFER) === contexto.FRAMEBUFFER_COMPLETE,
+        "El framebuffer de lectura no está completo."
+      );
+      const formatoLectura = contexto.getParameter(contexto.IMPLEMENTATION_COLOR_READ_FORMAT);
+      const tipoLectura = contexto.getParameter(contexto.IMPLEMENTATION_COLOR_READ_TYPE);
+      const total = ancho * alto * 4;
+      let datos;
+      if (tipoLectura === contexto.FLOAT) {
+        datos = new Float32Array(total);
+        contexto.readPixels(0, 0, ancho, alto, formatoLectura, tipoLectura, datos);
+      } else if (tipoLectura === contexto.HALF_FLOAT) {
+        const bruto = new Uint16Array(total);
+        contexto.readPixels(0, 0, ancho, alto, formatoLectura, tipoLectura, bruto);
+        datos = new Float32Array(total);
+        for (let i = 0; i < total; i += 1) datos[i] = halfAFloat(bruto[i]);
+      } else {
+        const bruto = new Uint8Array(total);
+        contexto.readPixels(0, 0, ancho, alto, formatoLectura, tipoLectura, bruto);
+        datos = new Float32Array(total);
+        for (let i = 0; i < total; i += 1) datos[i] = bruto[i] / 255;
+      }
+      contexto.bindFramebuffer(contexto.FRAMEBUFFER, null);
+      contexto.deleteFramebuffer(framebuffer);
+      return datos;
+    }
+
+    function datosUniformes(ancho, alto, valor) {
+      const datos = new Float32Array(ancho * alto * 4);
+      for (let i = 0; i < datos.length; i += 4) {
+        datos[i] = valor;
+        datos[i + 1] = valor;
+        datos[i + 2] = valor;
+        datos[i + 3] = 1;
+      }
+      return datos;
+    }
+
+    function ponerPixel(datos, ancho, x, y, valor) {
+      const i = (y * ancho + x) * 4;
+      datos[i] = valor;
+      datos[i + 1] = valor;
+      datos[i + 2] = valor;
+      datos[i + 3] = 1;
+    }
+
+    function crearDatosPunto() {
+      const datos = new Float32Array(LADO_PUNTO * LADO_PUNTO * 4);
+      for (let i = 3; i < datos.length; i += 4) datos[i] = 1;
+      ponerPixel(datos, LADO_PUNTO, 127, 127, 50);
+      return datos;
+    }
+
+    function crearDatosPrincipal() {
+      const datos = new Float32Array(ANCHO_PRINCIPAL * ALTO_PRINCIPAL * 4);
+      for (let i = 3; i < datos.length; i += 4) datos[i] = 1;
+      ponerPixel(datos, ANCHO_PRINCIPAL, 140, 140, 50);
+      const cx = 330.5;
+      const cy = 210.5;
+      const radio = 55;
+      for (let y = 140; y < 280; y += 1) {
+        for (let x = 260; x < 400; x += 1) {
+          const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+          if (Math.abs(d - radio) <= 1.1) ponerPixel(datos, ANCHO_PRINCIPAL, x, y, 5);
+        }
+      }
+      for (let y = 360; y < 424; y += 1) {
+        for (let x = 380; x < 444; x += 1) {
+          ponerPixel(datos, ANCHO_PRINCIPAL, x, y, 1);
+        }
+      }
+      return datos;
+    }
+
+    function contarNoFinitos(datos) {
+      let cuenta = 0;
+      for (let i = 0; i < datos.length; i += 4) {
+        if (!Number.isFinite(datos[i]) || !Number.isFinite(datos[i + 1])
+          || !Number.isFinite(datos[i + 2]) || !Number.isFinite(datos[i + 3])) {
+          cuenta += 1;
+        }
+      }
+      return cuenta;
+    }
+
+    function muestra(imagen, ancho, alto, x, y) {
+      const fx = x - 0.5;
+      const fy = y - 0.5;
+      const x0 = Math.floor(fx);
+      const y0 = Math.floor(fy);
+      const tx = fx - x0;
+      const ty = fy - y0;
+      const limitar = (v, max) => Math.min(max - 1, Math.max(0, v));
+      const xa = limitar(x0, ancho);
+      const xb = limitar(x0 + 1, ancho);
+      const ya = limitar(y0, alto);
+      const yb = limitar(y0 + 1, alto);
+      const canal = (ix, iy) => {
+        const i = (iy * ancho + ix) * 4;
+        return (imagen[i] + imagen[i + 1] + imagen[i + 2]) / 3;
+      };
+      const a = canal(xa, ya);
+      const b = canal(xb, ya);
+      const c = canal(xa, yb);
+      const d = canal(xb, yb);
+      return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
+    }
+
+    function variacionAngulos(imagen, ancho, alto, radio, angulos) {
+      const centro = ancho / 2;
+      const valores = angulos.map((angulo) => muestra(
+        imagen, ancho, alto,
+        centro + radio * Math.cos(angulo),
+        centro + radio * Math.sin(angulo)
+      ));
+      const maximo = Math.max(...valores);
+      const minimo = Math.min(...valores);
+      const media = valores.reduce((a, b) => a + b, 0) / valores.length;
+      return {
+        valores,
+        maximo,
+        minimo,
+        media,
+        variacion: media > 0 ? (maximo - minimo) / media : Infinity
+      };
+    }
+
+    function angulosUniformes(direcciones) {
+      return Array.from({ length: direcciones }, (_, k) => 2 * Math.PI * k / direcciones);
+    }
+
+    async function probarCambiosTamano() {
+      const lienzo = document.createElement("canvas");
+      lienzo.width = 64;
+      lienzo.height = 64;
+      const glP = lienzo.getContext("webgl2", { antialias: false, alpha: false });
+      if (!glP) {
+        return { aprobado: false, detalle: "sin WebGL2 para la prueba de tamaño", errores: [] };
+      }
+      const datos = new Uint16Array(512 * 512 * 4);
+      datos.fill(0x3c00);
+      const textura = crearTextura(glP, 512, 512, datos, glP.HALF_FLOAT);
+      const creadas = new Set();
+      const borradas = new Set();
+      const fbosCreados = new Set();
+      const fbosBorrados = new Set();
+      const programasCreados = new Set();
+      const programasBorrados = new Set();
+      const originales = {
+        createTexture: glP.createTexture,
+        deleteTexture: glP.deleteTexture,
+        createFramebuffer: glP.createFramebuffer,
+        deleteFramebuffer: glP.deleteFramebuffer,
+        createProgram: glP.createProgram,
+        deleteProgram: glP.deleteProgram
+      };
+      glP.createTexture = function () {
+        const objeto = originales.createTexture.call(glP);
+        if (objeto) creadas.add(objeto);
+        return objeto;
+      };
+      glP.deleteTexture = function (objeto) {
+        if (objeto) borradas.add(objeto);
+        return originales.deleteTexture.call(glP, objeto);
+      };
+      glP.createFramebuffer = function () {
+        const objeto = originales.createFramebuffer.call(glP);
+        if (objeto) fbosCreados.add(objeto);
+        return objeto;
+      };
+      glP.deleteFramebuffer = function (objeto) {
+        if (objeto) fbosBorrados.add(objeto);
+        return originales.deleteFramebuffer.call(glP, objeto);
+      };
+      glP.createProgram = function () {
+        const objeto = originales.createProgram.call(glP);
+        if (objeto) programasCreados.add(objeto);
+        return objeto;
+      };
+      glP.deleteProgram = function (objeto) {
+        if (objeto) programasBorrados.add(objeto);
+        return originales.deleteProgram.call(glP, objeto);
+      };
+
+      const resplandor = await crearResplandor(glP);
+      for (let i = 0; i < 20; i += 1) {
+        const ancho = i === 0 ? 1 : 7 + i * 23;
+        const alto = i === 0 ? 1 : 5 + i * 19;
+        resplandor.dibujar(textura, ancho, alto);
+      }
+      const activas = [...creadas].filter((t) => !borradas.has(t)).length;
+      const fbosActivos = [...fbosCreados].filter((f) => !fbosBorrados.has(f)).length;
+      const programasActivos = [...programasCreados].filter((p) => !programasBorrados.has(p)).length;
+      resplandor.liberar();
+      const activasFinal = [...creadas].filter((t) => !borradas.has(t)).length;
+      const fbosFinal = [...fbosCreados].filter((f) => !fbosBorrados.has(f)).length;
+      const programasFinal = [...programasCreados].filter((p) => !programasBorrados.has(p)).length;
+      const errores = [];
+      recogerErrores(glP, errores, "cambios de tamano");
+      originales.deleteTexture.call(glP, textura);
+      const extensionPerdida = glP.getExtension("WEBGL_lose_context");
+      if (extensionPerdida) extensionPerdida.loseContext();
+      const aprobado = activas === 7 && fbosActivos === 7 && programasActivos === 1
+        && activasFinal === 0 && fbosFinal === 0 && programasFinal === 0
+        && errores.length === 0;
+      return {
+        aprobado,
+        activas,
+        fbosActivos,
+        programasActivos,
+        activasFinal,
+        fbosFinal,
+        programasFinal,
+        creadas: creadas.size,
+        errores
+      };
+    }
+
+    function agregarFila(nombre, medida, aprobado) {
+      const fila = document.createElement("tr");
+      const celdas = [nombre, medida, aprobado ? "APROBADO" : "NO APROBADO"];
+      celdas.forEach((texto, indice) => {
+        const celda = document.createElement("td");
+        celda.textContent = texto;
+        if (indice === 2) celda.className = aprobado ? "correcto" : "fallo";
+        fila.append(celda);
+      });
+      cuerpoResultados.append(fila);
+    }
+
+    function pintarVisual(datosPrincipal, haloPrincipal, intensidad) {
+      const lienzoCombinada = document.getElementById("combinada");
+      const ctx = lienzoCombinada.getContext("2d");
+      const imagen = ctx.createImageData(ANCHO_PRINCIPAL, ALTO_PRINCIPAL);
+      for (let y = 0; y < ALTO_PRINCIPAL; y += 1) {
+        for (let x = 0; x < ANCHO_PRINCIPAL; x += 1) {
+          const i = (y * ANCHO_PRINCIPAL + x) * 4;
+          const halo = muestra(
+            haloPrincipal, ANCHO_PRINCIPAL / 2, ALTO_PRINCIPAL / 2,
+            (x + 0.5) / 2, (y + 0.5) / 2
+          );
+          const valor = datosPrincipal[i] + intensidad * halo;
+          const color = Math.pow(1 - Math.exp(-valor), 1 / 2.2);
+          const v = Math.max(0, Math.min(255, Math.round(color * 255)));
+          imagen.data[i] = v;
+          imagen.data[i + 1] = v;
+          imagen.data[i + 2] = v;
+          imagen.data[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(imagen, 0, 0);
+
+      const lienzoHalo = document.getElementById("halo");
+      const ctxHalo = lienzoHalo.getContext("2d");
+      const imagenHalo = ctxHalo.createImageData(ANCHO_PRINCIPAL / 2, ALTO_PRINCIPAL / 2);
+      for (let i = 0; i < haloPrincipal.length; i += 4) {
+        const valor = (haloPrincipal[i] + haloPrincipal[i + 1] + haloPrincipal[i + 2]) / 3;
+        const color = Math.pow(1 - Math.exp(-intensidad * valor), 1 / 2.2);
+        const v = Math.max(0, Math.min(255, Math.round(color * 255)));
+        imagenHalo.data[i] = v;
+        imagenHalo.data[i + 1] = v;
+        imagenHalo.data[i + 2] = v;
+        imagenHalo.data[i + 3] = 255;
+      }
+      ctxHalo.putImageData(imagenHalo, 0, 0);
+      salidaIntensidad.textContent = formato(intensidad);
+    }
+
+    async function iniciar() {
+      exigir(gl, "Este navegador no ofrece WebGL2.");
+      estado.textContent = "Calculando…";
+      const erroresGL = [];
+      const resplandor = await crearResplandor(gl);
+
+      const texUniforme = crearTextura(gl, 64, 64, datosUniformes(64, 64, 1));
+      const salidaUniforme = resplandor.dibujar(texUniforme, 64, 64);
+      const datosUniforme = leerTextura(gl, salidaUniforme, 32, 32);
+      recogerErrores(gl, erroresGL, "uniforme");
+      let minimoUniforme = Infinity;
+      let maximoUniforme = -Infinity;
+      for (let i = 0; i < datosUniforme.length; i += 4) {
+        for (let c = 0; c < 3; c += 1) {
+          minimoUniforme = Math.min(minimoUniforme, datosUniforme[i + c]);
+          maximoUniforme = Math.max(maximoUniforme, datosUniforme[i + c]);
+        }
+      }
+      const errorUniforme = Math.max(Math.abs(minimoUniforme - 1), Math.abs(maximoUniforme - 1));
+      const uniformeAprobado = Number.isFinite(errorUniforme) && errorUniforme <= 0.02;
+
+      const texPunto = crearTextura(gl, LADO_PUNTO, LADO_PUNTO, crearDatosPunto());
+      const salidaPunto = resplandor.dibujar(texPunto, LADO_PUNTO, LADO_PUNTO);
+      const ladoSalidaPunto = Math.floor(LADO_PUNTO / 2);
+      const datosPunto = leerTextura(gl, salidaPunto, ladoSalidaPunto, ladoSalidaPunto);
+      recogerErrores(gl, erroresGL, "punto");
+      const cuatro = variacionAngulos(
+        datosPunto, ladoSalidaPunto, ladoSalidaPunto, 8,
+        [0, Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4]
+      );
+      const dieciseis8 = variacionAngulos(
+        datosPunto, ladoSalidaPunto, ladoSalidaPunto, 8, angulosUniformes(16)
+      );
+      const dieciseis16 = variacionAngulos(
+        datosPunto, ladoSalidaPunto, ladoSalidaPunto, 16, angulosUniformes(16)
+      );
+      const redondoAprobado = Number.isFinite(cuatro.variacion) && cuatro.variacion < 0.10 && cuatro.media > 0;
+      const variacionCuadros = Math.max(dieciseis8.variacion, dieciseis16.variacion);
+      const cuadrosAprobado = Number.isFinite(variacionCuadros) && variacionCuadros < 0.10;
+
+      const datosPrincipal = crearDatosPrincipal();
+      const texPrincipal = crearTextura(gl, ANCHO_PRINCIPAL, ALTO_PRINCIPAL, datosPrincipal);
+      const salidaPrincipal = resplandor.dibujar(texPrincipal, ANCHO_PRINCIPAL, ALTO_PRINCIPAL);
+      const haloPrincipal = leerTextura(gl, salidaPrincipal, ANCHO_PRINCIPAL / 2, ALTO_PRINCIPAL / 2);
+      recogerErrores(gl, erroresGL, "principal");
+
+      const noFinitos = contarNoFinitos(datosUniforme)
+        + contarNoFinitos(datosPunto)
+        + contarNoFinitos(haloPrincipal);
+      const nanAprobado = noFinitos === 0;
+
+      const datosGrande = new Uint16Array(ANCHO_GRANDE * ALTO_GRANDE * 4);
+      datosGrande.fill(0x3c00);
+      const texGrande = crearTextura(gl, ANCHO_GRANDE, ALTO_GRANDE, datosGrande, gl.HALF_FLOAT);
+      for (let i = 0; i < 5; i += 1) {
+        resplandor.dibujar(texGrande, ANCHO_GRANDE, ALTO_GRANDE);
+      }
+      const salidaGrande = resplandor.dibujar(texGrande, ANCHO_GRANDE, ALTO_GRANDE);
+      const fboPerf = gl.createFramebuffer();
+      exigir(fboPerf, "No se pudo crear el framebuffer de rendimiento.");
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fboPerf);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, salidaGrande, 0);
+      exigir(
+        gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE,
+        "El framebuffer de rendimiento no está completo."
+      );
+      const formatoLectura = gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_FORMAT);
+      const tipoLectura = gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_TYPE);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      const bufferUno = tipoLectura === gl.FLOAT
+        ? new Float32Array(4)
+        : tipoLectura === gl.HALF_FLOAT ? new Uint16Array(4) : new Uint8Array(4);
+      const medirUna = () => {
+        const inicio = performance.now();
+        resplandor.dibujar(texGrande, ANCHO_GRANDE, ALTO_GRANDE);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fboPerf);
+        gl.readPixels(0, 0, 1, 1, formatoLectura, tipoLectura, bufferUno);
+        return performance.now() - inicio;
+      };
+      // Calentamiento largo: la GPU tarda en subir de frecuencia y las
+      // primeras imagenes miden mas de lo que cuesta el resplandor en regimen.
+      for (let i = 0; i < 200; i += 1) {
+        medirUna();
+      }
+      const tiempos = [];
+      for (let i = 0; i < 101; i += 1) {
+        tiempos.push(medirUna());
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.deleteFramebuffer(fboPerf);
+      gl.deleteTexture(texGrande);
+      recogerErrores(gl, erroresGL, "rendimiento");
+      const mediaTiempo = tiempos.reduce((a, b) => a + b, 0) / tiempos.length;
+      const ordenados = [...tiempos].sort((a, b) => a - b);
+      const medianaTiempo = ordenados[Math.floor(ordenados.length / 2)];
+      const tiempoAprobado = Number.isFinite(medianaTiempo) && medianaTiempo < 2;
+
+      resplandor.liberar();
+      gl.deleteTexture(texUniforme);
+      gl.deleteTexture(texPunto);
+      gl.deleteTexture(texPrincipal);
+      recogerErrores(gl, erroresGL, "liberar");
+      const cambios = await probarCambiosTamano();
+
+      const aprobado = uniformeAprobado && redondoAprobado && cuadrosAprobado
+        && nanAprobado && cambios.aprobado && erroresGL.length === 0 && cambios.errores.length === 0
+        && tiempoAprobado;
+
+      agregarFila(
+        "Imagen uniforme (1 → 1 ±2 %)",
+        `mín ${formato(minimoUniforme, 4)}; máx ${formato(maximoUniforme, 4)}; error ${formato(errorUniforme * 100, 3)} %`,
+        uniformeAprobado
+      );
+      agregarFila(
+        "Halo redondo (4 direcciones a 45°, r = 8 px)",
+        `valores ${cuatro.valores.map((v) => formato(v, 4)).join("; ")}; variación ${formato(cuatro.variacion * 100, 3)} %`,
+        redondoAprobado
+      );
+      agregarFila(
+        "Sin cuadros (16 direcciones, r = 8 y 16 px)",
+        `variación máxima ${formato(variacionCuadros * 100, 3)} %`,
+        cuadrosAprobado
+      );
+      agregarFila(
+        "Ningún NaN",
+        `${noFinitos} píxeles no finitos en 3 imágenes`,
+        nanAprobado
+      );
+      agregarFila(
+        "20 cambios de tamaño sin fugas",
+        `activos: ${cambios.activas} texturas y ${cambios.fbosActivos} framebuffers y ${cambios.programasActivos} programa; tras liberar: ${cambios.activasFinal}, ${cambios.fbosFinal}, ${cambios.programasFinal}`,
+        cambios.aprobado
+      );
+      agregarFila(
+        "gl.getError() = 0",
+        erroresGL.length === 0 && cambios.errores.length === 0
+          ? "0"
+          : [...erroresGL, ...cambios.errores].join(", "),
+        erroresGL.length === 0 && cambios.errores.length === 0
+      );
+      agregarFila(
+        "Tiempo a 2560 × 1600 (< 2 ms, mediana)",
+        `mediana ${formato(medianaTiempo)} ms; media ${formato(mediaTiempo)} ms; mín ${formato(Math.min(...tiempos))} ms; máx ${formato(Math.max(...tiempos))} ms`,
+        tiempoAprobado
+      );
+
+      const extensionDebug = gl.getExtension("WEBGL_debug_renderer_info");
+      if (extensionDebug) {
+        const renderer = gl.getParameter(extensionDebug.UNMASKED_RENDERER_WEBGL);
+        infoRender.textContent = `WebGL2: ${renderer}.`;
+      }
+
+      pintarVisual(datosPrincipal, haloPrincipal, Number(deslizadorIntensidad.value));
+      deslizadorIntensidad.addEventListener("input", () => {
+        pintarVisual(datosPrincipal, haloPrincipal, Number(deslizadorIntensidad.value));
+      });
+      estado.textContent = aprobado ? "APROBADO" : "NO APROBADO";
+      estado.className = aprobado ? "correcto" : "fallo";
+    }
+
+    iniciar().catch((error) => {
+      cajaError.textContent = error.message;
+      cajaError.hidden = false;
+      estado.textContent = "NO APROBADO";
+      estado.className = "fallo";
+    });
+  </script>
+</body>
+</html>
