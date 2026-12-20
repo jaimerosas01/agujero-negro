@@ -244,7 +244,7 @@ function aplicarVista(vista, actualizarUrl = true) {
   }
 }
 
-function aplicarPreset(radio, inclinacion, giro = 0) {
+function aplicarPreset(radio, inclinacion, giro = agujero.giro) {
   camara.r = radio;
   camara.inclinacion = inclinacion * Math.PI / 180;
   deslizadorGiro.value = giro;

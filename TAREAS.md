@@ -61,7 +61,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 | F09 | Claude Code | hecha | F05 | `fisica/09-kerr.md`, `CONVENCIONES.md` | La luz en Kerr, validada con una integración independiente |
 | F10 | Claude Code | en curso | F09 | `fisica/10-disco-kerr.md` | Borde interior, velocidad, g y brillo del disco con giro |
 | T19 | OpenCode | pendiente | F09 | `referencia/kerr.py`, `referencia/test_kerr.py`, `referencia/generar_referencia_kerr.py`, `pruebas/referencia-kerr.json` | Ver especificación |
-| T20 | Copilot | en revisión | T18 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js` | Ver especificación |
+| T20 | Copilot | hecha | T18 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js` | Ver especificación |
 | T21 | Claude Code | pendiente | F10 | `web/shaders/`, `web/js/kerr.js`; conexión en `web/js/simulador.js` al fusionar T20 | Con giro 0, la imagen actual; sombra de `fisica/09` §9.4 |
 | T22 | OpenCode | pendiente | T19, T21 | comparador CPU/GPU con giro | Se especifica al cerrar T21 |
 | T23 | Copilot | pendiente | T20, T21 | `web/como-funciona.html`, `README.md` | Se especifica al cerrar T21 |
@@ -194,7 +194,7 @@ Solo interfaz: hasta T21 el deslizador no cambia la imagen. No toques shaders ni
 - **Aceptación:** tests en verde; funciona con ratón, teclado y enlace; un enlace sin `giro` deja el deslizador en 0; sin errores en consola; la imagen no cambia.
 
 ## Notas
-- **T20 (Copilot):** añadido el deslizador de giro, la serialización en enlaces y el preset «Giro rápido»; los presets anteriores conservan giro 0.
+- **T20 (Copilot):** añadido el deslizador de giro, la serialización en enlaces y el preset «Giro rápido»; los botones anteriores no cambian el giro.
   En Chrome, arrastre real con CDP cambió el valor a 0,68; la etiqueta y el enlace reflejaron el giro, con evento de entrada confiable y sin errores WebGL.
   También se probaron teclado, enlaces con giro y sin él, el preset; el lienzo produjo la misma imagen antes y después. No se probó en dispositivos móviles.
   Dudas: la imagen seguirá sin responder al giro hasta T21, como especifica la tarea; no se modificaron shaders ni física.
@@ -258,3 +258,4 @@ Solo interfaz: hasta T21 el deslizador no cambia la imagen. No toques shaders ni
   No probado con `prefers-reduced-motion` activado ni en móvil físico; dudas: ninguna.
 - **Revisión de T17 (Claude Code):** aprobada con una corrección. Al bajar de nivel, las esquinas del filtro estaban a medio texel y no a uno: el halo iba a saltos, hasta 10 píxeles por detrás de un punto en movimiento. Ahora lo sigue con 0,1 píxeles de error. El tiempo no se ha podido confirmar: entre 1,6 ms (mínimo) y 4 ms (mediana), según la carga del equipo.
 - **Revisión de T18 (Claude Code):** aprobada con una corrección: al parar el gas desde un enlace con la resolución reducida, no volvía a ser completa. Se conecta el resplandor en `simulador.js` y `final.frag`, y «Cómo funciona» describe ya el gas que se atraviesa. Depende de T17: se fusiona después.
+- **Revisión de T20 (Claude Code):** aprobada con una corrección: los cuatro botones de vista ponían el giro a 0 y debían conservarlo. Probada junto con T21: deslizador, teclado, botones y enlaces con y sin giro. Al fusionar, en `simulador.js` queda `disco` sin `rInt`, que sale del giro, y `u_giro` se envía una sola vez.
