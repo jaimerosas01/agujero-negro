@@ -1,9 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { direccionCielo, iniciarRayo, trazarRayo } from "./fisica.js";
 import { baseCamara } from "./camara.js";
 import { flujoKerr, radioIsco, tablaTemperatura, trazarRayoKerr, velocidadAngular } from "./kerr.js";
 
+const referenciaKerr = JSON.parse(
+  readFileSync(new URL("../../pruebas/referencia-kerr.json", import.meta.url), "utf8")
+);
 const local = (alfa, beta) => [
   -Math.cos(alfa), Math.sin(alfa) * Math.cos(beta), Math.sin(alfa) * Math.sin(beta)
 ];
@@ -62,5 +66,23 @@ test("sin giro coincide con fisica.js", () => {
     const inicial = iniciarRayo(20, mundo, base.radial);
     const rayo = trazarRayo(inicial.u0, inicial.du0);
     cerca(trazarRayoKerr(0, 20, 1.1, n).d, direccionCielo(rayo.phiFinal, base.radial, inicial.e2), 1e-8);
+  }
+});
+
+test("los 560 rayos de referencia con giro", () => {
+  assert.equal(referenciaKerr.rayos.length, 560);
+  for (const esperado of referenciaKerr.rayos) {
+    const actual = trazarRayoKerr(
+      esperado.giro,
+      esperado.r,
+      esperado.inclinacion,
+      esperado.n
+    );
+    assert.equal(actual.cae, esperado.cae, `cae con giro=${esperado.giro}, r=${esperado.r}`);
+    if (esperado.cae) {
+      assert.equal(actual.d, null, `d con giro=${esperado.giro}, r=${esperado.r}`);
+    } else {
+      cerca(actual.d, esperado.d, 1e-7);
+    }
   }
 });

@@ -1,16 +1,25 @@
 import { iniciarRayo, trazarRayo, direccionCielo } from "./fisica.js";
+import { direccionLocal, trazarRayoKerr } from "./kerr.js";
 import { baseCamara, direccionPixel } from "./camara.js";
 
 const ANCHO = 64;
 const ALTO = 64;
 const PASOS_MAX = 400;
+const H_MAX_KERR = 0.01;
 const TOLERANCIA_P99 = 1e-4;
+const TOLERANCIA_P99_GIRO = 2e-4;
 const TOLERANCIA_MAXIMA = 1e-2;
+// Hay dos pixeles que rozan la sombra y amplifican 1,3e5 veces el redondeo de float32 (~1e-7).
+const TOLERANCIA_MAXIMA_GIRO = 5e-2;
 const VISTAS = [
-  { r: 30, inclinacion: 1.4, acimut: 0, fov: 1.05 },
-  { r: 6, inclinacion: 0.3, acimut: 2, fov: 1.8 },
-  { r: 100, inclinacion: 1.57, acimut: 4, fov: 1.05 },
-  { r: 3.5, inclinacion: 2.5, acimut: 1, fov: 2.8 }
+  { r: 30, inclinacion: 1.4, acimut: 0, fov: 1.05, giro: 0 },
+  { r: 6, inclinacion: 0.3, acimut: 2, fov: 1.8, giro: 0 },
+  { r: 100, inclinacion: 1.57, acimut: 4, fov: 1.05, giro: 0 },
+  { r: 3.5, inclinacion: 2.5, acimut: 1, fov: 2.8, giro: 0 },
+  { r: 30, inclinacion: 1.4, acimut: 0, fov: 1.05, giro: 0.9 },
+  { r: 6, inclinacion: 0.3, acimut: 2, fov: 1.8, giro: 0.5 },
+  { r: 40, inclinacion: 1.57, acimut: 4, fov: 1.05, giro: 0.99 },
+  { r: 3.5, inclinacion: 2.5, acimut: 1, fov: 2.8, giro: 0.95 }
 ];
 
 const lienzo = document.getElementById("lienzo");
@@ -138,6 +147,7 @@ function renderizarGPU(programa, framebuffer, vista) {
   gl.uniform1f(gl.getUniformLocation(programa, "u_camara_inclinacion"), vista.inclinacion);
   gl.uniform1f(gl.getUniformLocation(programa, "u_camara_acimut"), vista.acimut);
   gl.uniform1f(gl.getUniformLocation(programa, "u_fov"), vista.fov);
+  gl.uniform1f(gl.getUniformLocation(programa, "u_giro"), vista.giro);
   gl.uniform1i(gl.getUniformLocation(programa, "u_pasos_max"), PASOS_MAX);
   gl.uniform1i(gl.getUniformLocation(programa, "u_ver_disco"), 0);
   gl.bindVertexArray(gl.createVertexArray());
@@ -149,28 +159,37 @@ function renderizarGPU(programa, framebuffer, vista) {
   return pixels;
 }
 
+function girarZ(direccion, angulo) {
+  const c = Math.cos(angulo);
+  const s = Math.sin(angulo);
+  return [
+    direccion[0] * c - direccion[1] * s,
+    direccion[0] * s + direccion[1] * c,
+    direccion[2]
+  ];
+}
+
 function calcularCPU(vista) {
   const base = baseCamara(vista.inclinacion, vista.acimut);
   const pixeles = new Array(ANCHO * ALTO);
 
   for (let y = 0; y < ALTO; y += 1) {
     for (let x = 0; x < ANCHO; x += 1) {
-      const n = direccionPixel(x + 0.5, y + 0.5, ANCHO, ALTO, vista.fov, base);
-      const inicial = iniciarRayo(vista.r, n, base.radial);
       let resultado;
 
-      if (inicial.du0 === null) {
-        resultado = {
-          cae: inicial.cosA > 0,
-          d: n,
-          sinPasos: false
-        };
-      } else {
+      if (vista.giro > 0) {
+        const local = direccionLocal(x + 0.5, y + 0.5, ANCHO, ALTO, vista.fov, base);
         try {
-          const rayo = trazarRayo(inicial.u0, inicial.du0);
+          const rayo = trazarRayoKerr(
+            vista.giro,
+            vista.r,
+            vista.inclinacion,
+            local,
+            H_MAX_KERR
+          );
           resultado = {
             cae: rayo.cae,
-            d: direccionCielo(rayo.phiFinal, base.radial, inicial.e2),
+            d: rayo.cae ? null : girarZ(rayo.d, vista.acimut),
             sinPasos: false
           };
         } catch (error) {
@@ -178,6 +197,31 @@ function calcularCPU(vista) {
             throw error;
           }
           resultado = { cae: false, d: [0, 0, 0], sinPasos: true };
+        }
+      } else {
+        const n = direccionPixel(x + 0.5, y + 0.5, ANCHO, ALTO, vista.fov, base);
+        const inicial = iniciarRayo(vista.r, n, base.radial);
+
+        if (inicial.du0 === null) {
+          resultado = {
+            cae: inicial.cosA > 0,
+            d: n,
+            sinPasos: false
+          };
+        } else {
+          try {
+            const rayo = trazarRayo(inicial.u0, inicial.du0);
+            resultado = {
+              cae: rayo.cae,
+              d: direccionCielo(rayo.phiFinal, base.radial, inicial.e2),
+              sinPasos: false
+            };
+          } catch (error) {
+            if (!(error instanceof Error) || error.message !== "Se agoto el maximo de pasos sin captura ni escape") {
+              throw error;
+            }
+            resultado = { cae: false, d: [0, 0, 0], sinPasos: true };
+          }
         }
       }
       pixeles[y * ANCHO + x] = resultado;
@@ -222,18 +266,21 @@ function medir(vista, cpu, gpu) {
     ? Infinity
     : distancias[Math.ceil(distancias.length * 0.99) - 1];
   const maxima = distancias.length === 0 ? Infinity : distancias[distancias.length - 1];
-  const dentroDeTolerancia = distancias.filter((distancia) => distancia < TOLERANCIA_P99).length;
+  const toleranciaP99 = vista.giro > 0 ? TOLERANCIA_P99_GIRO : TOLERANCIA_P99;
+  const toleranciaMaxima = vista.giro > 0 ? TOLERANCIA_MAXIMA_GIRO : TOLERANCIA_MAXIMA;
+  const dentroDeTolerancia = distancias.filter((distancia) => distancia < toleranciaP99).length;
   const porcentaje = distancias.length === 0 ? 0 : dentroDeTolerancia / distancias.length * 100;
   const aprobado = capturasDistintas <= 2
     && pixelesSinPasos === 0
     && porcentaje >= 99
-    && maxima < TOLERANCIA_MAXIMA;
+    && maxima < toleranciaMaxima;
 
   return {
     vista,
     capturasDistintas,
     pixelesSinPasos,
     porcentaje,
+    toleranciaP99,
     p99,
     maxima,
     aprobado
@@ -246,11 +293,13 @@ function formatoNumero(valor) {
 
 function agregarFila(resultado) {
   const fila = document.createElement("tr");
+  const tolerancia = resultado.toleranciaP99.toExponential(0).replace("+", "").replace(".", ",");
   const valores = [
     `(${resultado.vista.r}; ${resultado.vista.inclinacion}; ${resultado.vista.acimut}; ${resultado.vista.fov})`,
+    String(resultado.vista.giro).replace(".", ","),
     `${resultado.capturasDistintas} / 4096`,
     `${resultado.pixelesSinPasos} / 4096`,
-    `${resultado.porcentaje.toFixed(2).replace(".", ",")} %`,
+    `${resultado.porcentaje.toFixed(2).replace(".", ",")} % (< ${tolerancia})`,
     formatoNumero(resultado.p99),
     formatoNumero(resultado.maxima),
     resultado.aprobado ? "APROBADO" : "NO APROBADO"
