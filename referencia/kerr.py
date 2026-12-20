@@ -41,7 +41,6 @@ def iniciar_rayo(giro, r, inclinacion, n):
     dny = -chi
     dnz = s * p
     arrastre = 0.0
-    darrastre = -a * u * (2.0 - a * xi * u) / (1.0 - 2.0 * u + a * a * u * u)
 
     estado = [u, du, nx, ny, nz, dnx, dny, dnz, arrastre]
     return {"xi": xi, "eta": eta, "estado": estado}

@@ -60,7 +60,7 @@ Cada agente toca solo los ficheros de su fila, más su propia fila y su nota en 
 |---|---|---|---|---|---|
 | F09 | Claude Code | hecha | F05 | `fisica/09-kerr.md`, `CONVENCIONES.md` | La luz en Kerr, validada con una integración independiente |
 | F10 | Claude Code | en curso | F09 | `fisica/10-disco-kerr.md` | Borde interior, velocidad, g y brillo del disco con giro |
-| T19 | OpenCode | en revisión | F09 | `referencia/kerr.py`, `referencia/test_kerr.py`, `referencia/generar_referencia_kerr.py`, `pruebas/referencia-kerr.json` | Ver especificación |
+| T19 | OpenCode | hecha | F09 | `referencia/kerr.py`, `referencia/test_kerr.py`, `referencia/generar_referencia_kerr.py`, `pruebas/referencia-kerr.json` | Ver especificación |
 | T20 | Copilot | pendiente | T18 | `web/simulador.html`, `web/js/simulador.js`, `web/js/vistas.js`, `web/js/vistas.test.js` | Ver especificación |
 | T21 | Claude Code | pendiente | F10 | `web/shaders/`, `web/js/kerr.js`; conexión en `web/js/simulador.js` al fusionar T20 | Con giro 0, la imagen actual; sombra de `fisica/09` §9.4 |
 | T22 | OpenCode | pendiente | T19, T21 | comparador CPU/GPU con giro | Se especifica al cerrar T21 |
@@ -257,3 +257,4 @@ Solo interfaz: hasta T21 el deslizador no cambia la imagen. No toques shaders ni
 - **T19 (OpenCode):** implementados `referencia/kerr.py` (§9.1 a §9.3 al pie de la letra), `referencia/test_kerr.py` y `referencia/generar_referencia_kerr.py`, que genera `pruebas/referencia-kerr.json` con 560 rayos (263 caen); dos ejecuciones dan el mismo SHA-256.
   Aceptación: errores máximos por componente de 1,6e-9, 2,0e-9 y 3,5e-9; giro 0 frente a `integrador.py` en 24 rayos con error máximo 1,1e-9; 66/66 rayos del borde de la sombra correctos; conservación de |n| (6,0e-13) e invariante (1,0e-10) en 2444 pasos.
   20 tests en verde; no se probó el paso H = 0,05 del shader (es de F09/T21) ni se tocó `integrador.py`; sin dudas.
+- **Revisión de T19 (Claude Code):** aprobada. Los 560 rayos coinciden con `web/js/kerr.js` (mismas 263 caídas, error máximo 1,2e-14) y el fichero se regenera idéntico. Solo se quita una variable sin usar en `iniciar_rayo`.
